@@ -24,6 +24,7 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 - [x] T011 Test: Topics.For encodes each part to one token (. \* > # % whitespace), is reversible, uses \_ for no tenant, and encodes a real tenant named \_.
 - [x] T011a Test: the filter builder for entity-only, entity-and-id, verb-only and tenant-only selections, each checked against the topics it should and shouldn't match, dotted entity types included.
 - [x] T012 Implement to green.
+- [x] T012a Test: Create rejects an unpaired UTF-16 surrogate in the entity type, id or tenant as event.text.invalid, since UTF-8 can't carry it; paired surrogates are fine.
 
 ## Phase 3: publisher and subscriber (stories 1, 2, 4, 5)
 

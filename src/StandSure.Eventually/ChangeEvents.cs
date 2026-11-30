@@ -133,6 +133,13 @@ public static partial class ChangeEvents
             yield return tenant;
         }
 
+        if (!Rules.IsValidText(change.EntityType)
+            || !Rules.IsValidText(change.EntityId)
+            || !change.Tenant.Id.Match(onNone: () => true, onSome: Rules.IsValidText))
+        {
+            yield return Rules.InvalidText();
+        }
+
         if (change.Data.Match(onNone: () => 0, onSome: DataBytes) > context.MaxDataBytes)
         {
             yield return Error.Validation("event.data.too_large", $"The audit data is over {context.MaxDataBytes} bytes.");
