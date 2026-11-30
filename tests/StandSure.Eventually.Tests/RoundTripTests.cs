@@ -55,7 +55,7 @@ public sealed class RoundTripTests
         {
             var back = Ok(ChangeEvents.FromJson(Ok(ChangeEvents.ToJson(e))));
 
-            Same(back, e).Should().BeTrue($"{e} should survive the round trip");
+            Same(back, e).Should().BeTrue();
         }
     }
 

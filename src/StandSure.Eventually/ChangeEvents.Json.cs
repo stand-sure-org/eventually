@@ -171,8 +171,9 @@ public static partial class ChangeEvents
             problems.Add(Rules.InvalidText());
         }
 
-        if (subject is not null && entityType is not null && entityId is not null && action is not null
-            && ChangeVerbs.ToToken(action.Value).Match(onFailure: _ => false, onSuccess: token => subject != SubjectFor(entityType, token, entityId)))
+        if (subject is not null && entityType is not null && entityId is not null && action is { } verb
+            && ChangeVerbs.ToToken(verb).Match<string?>(onFailure: _ => null, onSuccess: token => token) is { } actionToken
+            && !string.Equals(subject, SubjectFor(entityType, actionToken, entityId), StringComparison.Ordinal))
         {
             problems.Add(Error.Validation("event.subject.mismatch", "The subject must be {entitytype}:{action}:{entityid}."));
         }
