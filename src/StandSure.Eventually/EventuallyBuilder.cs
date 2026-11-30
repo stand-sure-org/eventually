@@ -17,5 +17,10 @@ public sealed class EventuallyBuilder
     public IServiceCollection Services { get; }
 
     /// <summary>Registers <see cref="InMemoryTransport"/> as the transport, for tests and samples.</summary>
-    public EventuallyBuilder UseInMemory() => throw new NotImplementedException();
+    public EventuallyBuilder UseInMemory()
+    {
+        this.Services.AddSingleton<InMemoryTransport>();
+        this.Services.AddSingleton<IEventTransport>(sp => sp.GetRequiredService<InMemoryTransport>());
+        return this;
+    }
 }
