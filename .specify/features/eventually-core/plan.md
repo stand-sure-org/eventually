@@ -74,16 +74,32 @@ public interface IChangePublisher
 {
     Task<Result<Unit>> PublishAsync(EntityChange change, CancellationToken ct);
 }
+
+public interface IChangeSubscriber
+{
+    // Parses each message; a malformed one is dropped and counted, a throwing handler is counted, neither is redelivered.
+    Result<IAsyncDisposable> Subscribe(string filter, Func<ChangeEvent, CancellationToken, Task> handler);
+}
+
+// For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message.
+public sealed class InMemoryTransport : IEventTransport;
 ```
 
 The publisher is one pipeline over the library's combinators:
 
 ```csharp
-public Task<Result<Unit>> PublishAsync(EntityChange change, CancellationToken ct) =>
-    Task.FromResult(ChangeEvents.Create(change, contexts.Next()))
-        .BindAsync(TransportMessage.For)  // ToJson + Topics.For
-        .BindAsync(message => transport.SendAsync(message, ct));
+public async Task<Result<Unit>> PublishAsync(EntityChange change, CancellationToken ct)
+{
+    ct.ThrowIfCancellationRequested();
+    var now = time.GetUtcNow();
+    var context = new EventContext(source, now, Guid.CreateVersion7(now)) { MaxDataBytes = options.MaxDataBytes };
+    return await ChangeEvents.Create(change, context)
+        .Bind(e => TransportMessage.For(e).Map(message => (Event: e, Message: message)))  // ToJson + Topics.For
+        .Match(onFailure: ..., onSuccess: ready => SendAsync(ready.Event, ready.Message, ct));  // guarded send
+}
 ```
+
+The send is guarded: an exception from the transport becomes Unexpected through Error.FromException, and OperationCanceledException is rethrown, so nothing else escapes.
 
 Create validates every field and returns one Validation error with all children (via Combine), so a caller sees every problem at once. Transport adapters map client exceptions to Unavailable with MapError and Wrap.
 
@@ -106,7 +122,7 @@ public sealed record UndeliveredEvent(ChangeEvent Event, string Topic, Error Err
 public Func<UndeliveredEvent, CancellationToken, Task>? OnUndelivered { get; set; }
 ```
 
-The default is one structured log entry at Error. When OnUndelivered is set, it runs after that entry, inside Try.RunAsync, so its own failure is logged at Error rather than thrown. Typical handlers write to a local file, a dead-letter table, or a metric. The library itself keeps no buffer and never retries.
+The default is one structured log entry at Error. When OnUndelivered is set, it runs after that entry, inside a try/catch that rethrows cancellation, so its own failure is logged at Error rather than thrown. Typical handlers write to a local file, a dead-letter table, or a metric. The library itself keeps no buffer and never retries.
 
 ```mermaid
 flowchart LR
