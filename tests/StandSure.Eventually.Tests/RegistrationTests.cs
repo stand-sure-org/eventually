@@ -23,7 +23,8 @@ public sealed class RegistrationTests
         services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
     // What a host does when it starts: run every ValidateOnStart registration.
-    private static void Start(IServiceProvider provider) => provider.GetRequiredService<IStartupValidator>().Validate();
+    private static async Task StartAsync(IServiceProvider provider) =>
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(Ct);
 
     [Fact]
     public async Task UseInMemory_ResolvesAWorkingPublisherAndSubscriber()
@@ -33,7 +34,7 @@ public sealed class RegistrationTests
         services.AddEventually(o => o.Source = Source).UseInMemory();
         await using var provider = Build(services);
 
-        Start(provider);
+        await StartAsync(provider);
         var received = new List<ChangeEvent>();
         Ok(provider.GetRequiredService<IChangeSubscriber>().Subscribe(Topics.Root + ".>", (e, _) =>
         {
@@ -61,44 +62,44 @@ public sealed class RegistrationTests
     }
 
     [Fact]
-    public void Startup_FailsWithNoTransport()
+    public async Task Startup_FailsWithNoTransport()
     {
         var services = new ServiceCollection();
         services.AddEventually(o => o.Source = Source);
-        using var provider = Build(services);
+        await using var provider = Build(services);
 
-        var act = () => Start(provider);
+        var act = () => StartAsync(provider);
 
-        act.Should().Throw<OptionsValidationException>().WithMessage("*exactly one transport*found 0*");
+        await act.Should().ThrowAsync<OptionsValidationException>().WithMessage("*exactly one transport*found 0*");
     }
 
     [Fact]
-    public void Startup_FailsWithTwoTransports()
+    public async Task Startup_FailsWithTwoTransports()
     {
         var services = new ServiceCollection();
         services.AddEventually(o => o.Source = Source).UseInMemory();
         services.AddSingleton<IEventTransport>(ScriptedTransport.Failing(Publishing.Down));
-        using var provider = Build(services);
+        await using var provider = Build(services);
 
-        var act = () => Start(provider);
+        var act = () => StartAsync(provider);
 
-        act.Should().Throw<OptionsValidationException>().WithMessage("*exactly one transport*found 2*");
+        await act.Should().ThrowAsync<OptionsValidationException>().WithMessage("*exactly one transport*found 2*");
     }
 
     [Fact]
-    public void Startup_FailsWithoutSource()
+    public async Task Startup_FailsWithoutSource()
     {
         var services = new ServiceCollection();
         services.AddEventually(_ => { }).UseInMemory();
-        using var provider = Build(services);
+        await using var provider = Build(services);
 
-        var act = () => Start(provider);
+        var act = () => StartAsync(provider);
 
-        act.Should().Throw<OptionsValidationException>().WithMessage("*Source is required*");
+        await act.Should().ThrowAsync<OptionsValidationException>().WithMessage("*Source is required*");
     }
 
     [Fact]
-    public void Startup_FailsWithANonPositiveDataCap()
+    public async Task Startup_FailsWithANonPositiveDataCap()
     {
         var services = new ServiceCollection();
         services.AddEventually(o =>
@@ -106,23 +107,23 @@ public sealed class RegistrationTests
             o.Source = Source;
             o.MaxDataBytes = 0;
         }).UseInMemory();
-        using var provider = Build(services);
+        await using var provider = Build(services);
 
-        var act = () => Start(provider);
+        var act = () => StartAsync(provider);
 
-        act.Should().Throw<OptionsValidationException>().WithMessage("*MaxDataBytes*");
+        await act.Should().ThrowAsync<OptionsValidationException>().WithMessage("*MaxDataBytes*");
     }
 
     [Fact]
-    public void Startup_SucceedsWithOneTransportAndASource()
+    public async Task Startup_SucceedsWithOneTransportAndASource()
     {
         var services = new ServiceCollection();
         services.AddEventually(o => o.Source = Source).UseInMemory();
-        using var provider = Build(services);
+        await using var provider = Build(services);
 
-        var act = () => Start(provider);
+        var act = () => StartAsync(provider);
 
-        act.Should().NotThrow();
+        await act.Should().NotThrowAsync();
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public sealed class RegistrationTests
         });
         services.AddSingleton<IEventTransport>(ScriptedTransport.Failing(Publishing.Down));
         await using var provider = Build(services);
-        Start(provider);
+        await StartAsync(provider);
 
         var result = await provider.GetRequiredService<IChangePublisher>().PublishAsync(Change(), Ct);
 
