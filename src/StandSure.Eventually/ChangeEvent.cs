@@ -24,4 +24,10 @@ public sealed record ChangeEvent(
 
     /// <summary>The CloudEvents <c>type</c> of every event. Also the root of every topic.</summary>
     public const string Type = "standsure.eventually";
+
+    /// <summary>The content type of every message: CloudEvents structured JSON.</summary>
+    public const string MediaType = "application/cloudevents+json";
+
+    /// <summary>The <c>datacontenttype</c> of audit data.</summary>
+    public const string DataContentType = "application/json";
 }

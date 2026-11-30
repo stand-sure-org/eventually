@@ -14,7 +14,7 @@
 flowchart LR
   A[EntityChange] --> B[ChangeEvents.Create]
   C[EventContext: source, prefix, now, id] --> B
-  B -->|Result of ChangeEvent| D[ToJson + TopicFor]
+  B -->|Result of ChangeEvent| D[ToJson + Topics.For]
   D -->|TransportMessage| E[IEventTransport.SendAsync]
   E --> F[(NATS / AMQP / in-memory)]
   F --> G[FromJson]
@@ -50,9 +50,18 @@ public sealed record ChangeEvent(string Id, Uri Source, string Subject, DateTime
 public static class ChangeEvents
 {
     public static Result<ChangeEvent> Create(EntityChange change, EventContext context);   // pure; subject = {entitytype}:{action}:{entityid}
-    public static string TopicFor(ChangeEvent e);                                         // pure
-    public static ReadOnlyMemory<byte> ToJson(ChangeEvent e);                              // pure
-    public static Result<ChangeEvent> FromJson(ReadOnlySpan<byte> json);                   // pure
+    public static Result<ReadOnlyMemory<byte>> ToJson(ChangeEvent e);                      // pure; refuses what FromJson would
+    public static Result<ChangeEvent> FromJson(ReadOnlyMemory<byte> json);                 // pure; never throws
+}
+
+public static class Topics
+{
+    public static Result<string> For(ChangeEvent e);                                      // pure
+    public static Result<TopicParts> Parse(string topic);                                 // pure; topic.invalid
+    public static Result<string> Filter(Option<string> entityType = default, Option<ChangeVerb> action = default,
+        Option<string> entityId = default, Option<Tenant> tenant = default);              // pure; filter.invalid
+    public static string EncodeToken(string value);
+    public static Result<string> DecodeToken(string token);                               // topic.token.malformed
 }
 
 public interface IEventTransport
@@ -72,7 +81,7 @@ The publisher is one pipeline over the library's combinators:
 ```csharp
 public Task<Result<Unit>> PublishAsync(EntityChange change, CancellationToken ct) =>
     Task.FromResult(ChangeEvents.Create(change, contexts.Next()))
-        .MapAsync(TransportMessage.For)   // ToJson + TopicFor
+        .BindAsync(TransportMessage.For)  // ToJson + Topics.For
         .BindAsync(message => transport.SendAsync(message, ct));
 ```
 
@@ -134,18 +143,20 @@ stand-sure-functional has TapError on Result but no TapAsync or TapErrorAsync on
 
 ## Topics
 
-A pure TopicFor maps an event to a dot-separated NATS or AMQP subject in the same order as the CloudEvents subject: entity type, verb, entity id, then tenant. The CloudEvents subject itself can't serve, because NATS wildcards only match whole dot-separated tokens, so a pattern like Invoice:delete:\* isn't possible. The topic starts with the fixed standsure.eventually, and each of the four parts after it is exactly one token, percent-encoded where needed, so every wildcard pattern has a fixed shape.
+A pure Topics.For maps an event to a dot-separated NATS or AMQP subject in the same order as the CloudEvents subject: entity type, verb, entity id, then tenant. The CloudEvents subject itself can't serve, because NATS wildcards only match whole dot-separated tokens, so a pattern like Invoice:delete:\* isn't possible. The topic starts with the fixed standsure.eventually, and each of the four parts after it is exactly one token, percent-encoded where needed, so every wildcard pattern has a fixed shape.
 
 ```text
 standsure.eventually.{entitytype}.{action}.{entityid}.{tenant}
 standsure.eventually.invoice.update.42.t1
 standsure.eventually.StandSure%2EBilling%2EInvoice.update.42.t1    entity type StandSure.Billing.Invoice
-standsure.eventually.user.update.chris@example.com._                hypothetical id chris@example.com, no tenant
+standsure.eventually.user.update.chris@example%2Ecom._              hypothetical id chris@example.com, no tenant
 ```
 
 Without encoding, a dotted entity type or id adds tokens, so the verb and tenant shift position and fixed-shape patterns such as the every-delete one below miss the event; with dots in two parts, different events can even produce the same topic. Per the NATS docs, a subject token may hold any Unicode character except null, space, . \* and >; the recommended set is letters, digits, - and \_, with at most about 16 tokens and 256 characters. % is allowed but outside the recommended set.
 
-NATS wildcards (`*` for one token, `>` for the rest) and AMQP topic-exchange patterns (`*` and `#`) both filter on it. A matching pure filter builder turns selections into patterns, for example `standsure.eventually.invoice.>` for every invoice change, `standsure.eventually.*.delete.>` for every delete of any entity type, `standsure.eventually.invoice.*.42.*` for every change to invoice 42, and `standsure.eventually.*.*.*.t1` for everything in tenant t1.
+NATS wildcards (`*` for one token, `>` for the rest) and AMQP topic-exchange patterns (`*` and `#`) both filter on it. A matching pure filter builder, Topics.Filter, turns selections into patterns. Every pattern has the same six-token shape, with `*` for each part left unselected, so the same string works on NATS and on an AMQP topic exchange: `standsure.eventually.invoice.*.*.*` for every invoice change, `standsure.eventually.*.delete.*.*` for every delete of any entity type, `standsure.eventually.invoice.*.42.*` for every change to invoice 42, `standsure.eventually.*.*.*.t1` for everything in tenant t1, and `standsure.eventually.*.*.*._` for entities with no tenant. Selected parts are encoded exactly as in the topic.
+
+Topics.Parse reverses Topics.For, so a subscriber can recover the parts of a topic; a bad shape, an unknown verb or a malformed token comes back as Validation `topic.invalid` with a child per problem.
 
 ## DI
 
