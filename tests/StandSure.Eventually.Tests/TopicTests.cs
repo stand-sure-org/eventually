@@ -19,7 +19,7 @@ public sealed class TopicTests
         { "100%", "100%25" },
         { "a b", "a%20b" },
         { "a\tb", "a%09b" },
-        { "a b", "a%C2%A0b" },
+        { "a\u00A0b", "a%C2%A0b" },
         { "_", "%5F" },
         { "snake_case", "snake_case" },
         { "café-№7", "café-№7" },

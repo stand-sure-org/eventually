@@ -19,7 +19,7 @@ public sealed class RoundTripTests
     private static readonly string[] Pieces =
     [
         "a", "Z", "7", ".", "*", ">", "#", "%", "_", "-", " ", "\t", "\n", "\"", "\\", "/", "<", "&", "+", "'",
-        "\u0000", "\u001F", "\u007F", " ", " ", "﻿", "é", "№", "日本", "😀", "%2E", "%5F",
+        "\u0000", "\u001F", "\u007F", "\u00A0", "\u2028", "\uFEFF", "é", "№", "日本", "😀", "%2E", "%5F",
     ];
 
     private static readonly string[] Sources = ["urn:example:billing", "https://example.com/svc?x=1", "relative/source", "urn:x:caf%C3%A9"];
