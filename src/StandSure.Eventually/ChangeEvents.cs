@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
@@ -16,14 +17,84 @@ public static partial class ChangeEvents
         List<Error> problems = [.. Problems(change, context)];
         if (problems.Count > 0)
         {
-            return Invalid(problems);
+            return Invalid<ChangeEvent>(problems);
         }
 
         return ChangeVerbs.ToToken(change.Verb).Map(token => Build(change, context, token));
     }
 
-    internal static Result<ChangeEvent> Invalid(List<Error> problems) =>
-        Result.Failure<ChangeEvent>(Error.Validation("event.invalid", "The event has errors.", problems));
+    internal static Result<T> Invalid<T>(List<Error> problems) =>
+        Result.Failure<T>(Error.Validation("event.invalid", "The event has errors.", problems));
+
+    /// <summary>
+    /// The problems with an event that may have been built by hand rather than by <see cref="Create"/>, so that nothing
+    /// is written or routed that <see cref="FromJson"/> would refuse.
+    /// </summary>
+    internal static List<Error> Check(ChangeEvent e)
+    {
+        List<Error> problems = [];
+        if (string.IsNullOrEmpty(e.Id))
+        {
+            problems.Add(Error.Validation("event.id.required", "The id is required."));
+        }
+
+        if (string.IsNullOrEmpty(e.Source?.OriginalString))
+        {
+            problems.Add(Error.Validation("event.source.required", "The source is required."));
+        }
+
+        var entityType = Rules.EntityType(e.EntityType);
+        if (entityType is not null)
+        {
+            problems.Add(entityType);
+        }
+
+        var entityId = Rules.EntityId(e.EntityId);
+        if (entityId is not null)
+        {
+            problems.Add(entityId);
+        }
+
+        var token = ChangeVerbs.ToToken(e.Action).Match<string?>(
+            onFailure: error =>
+            {
+                problems.Add(error);
+                return null;
+            },
+            onSuccess: t => t);
+
+        if (e.TenantId.Match<Error?>(onNone: () => null, onSome: Rules.TenantId) is { } tenant)
+        {
+            problems.Add(tenant);
+        }
+
+        if (e.Data.Match(onNone: () => false, onSome: d => d.ValueKind == JsonValueKind.Undefined))
+        {
+            problems.Add(Error.Validation("event.data.invalid", "The audit data is an undefined JSON element."));
+        }
+
+        if (!Rules.IsValidText(e.Id)
+            || !Rules.IsValidText(e.Source?.OriginalString)
+            || !Rules.IsValidText(e.Subject)
+            || !Rules.IsValidText(e.EntityType)
+            || !Rules.IsValidText(e.EntityId)
+            || !e.TenantId.Match(onNone: () => true, onSome: Rules.IsValidText))
+        {
+            problems.Add(Rules.InvalidText());
+        }
+
+        if (string.IsNullOrEmpty(e.Subject))
+        {
+            problems.Add(Error.Validation("event.subject.required", "The subject is required."));
+        }
+        else if (entityType is null && entityId is null && token is not null
+            && !string.Equals(e.Subject, SubjectFor(e.EntityType, token, e.EntityId), StringComparison.Ordinal))
+        {
+            problems.Add(Error.Validation("event.subject.mismatch", "The subject must be {entitytype}:{action}:{entityid}."));
+        }
+
+        return problems;
+    }
 
     internal static string SubjectFor(string entityType, string actionToken, string entityId) =>
         $"{entityType}:{actionToken}:{entityId}";

@@ -4,26 +4,26 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 ## Phase 0: setup
 
-- [ ] T001 Scaffold: slnx, global.json (11.0.100), Directory.Build.props, Directory.Packages.props, BannedSymbols.txt, nuget.config with nuget.org and the stand-sure-org feed, CLAUDE.md with the consumer block, docs/standsure-functional.md copied from the library.
-- [ ] T002 CI through Oui-DELIVER's reusable .NET workflows, copied from stand-sure-functional.
+- [x] T001 Scaffold: slnx, global.json (11.0.100), Directory.Build.props, Directory.Packages.props, BannedSymbols.txt, nuget.config with nuget.org and the stand-sure-org feed, CLAUDE.md with the consumer block, docs/standsure-functional.md copied from the library.
+- [x] T002 CI through Oui-DELIVER's reusable .NET workflows, copied from stand-sure-functional.
 
 ## Phase 1: pure core (story 1)
 
-- [ ] T003 Test: each ChangeVerb maps to and from its token; an unknown token is Validation event.verb.unknown.
-- [ ] T004 Test: entity types and ids are any non-empty strings, dots and Unicode included; empty ones fail validation.
-- [ ] T005 Test: Create builds every attribute, extensions included, from a fixed EntityChange and EventContext.
-- [ ] T006 Test: several bad fields give one Validation error whose Errors hold every child.
-- [ ] T007 Test: Tenant.None means no tenantid; Tenant.Of sets it; data over the cap is event.data.too\_large.
-- [ ] T007a Test: a none change builds like any other, with the context's new id and time; two none events for the same entity have distinct ids and non-decreasing times.
-- [ ] T008 Implement Create, Tenant and the verb rules to green.
+- [x] T003 Test: each ChangeVerb maps to and from its token; an unknown token is Validation event.verb.unknown.
+- [x] T004 Test: entity types and ids are any non-empty strings, dots and Unicode included; empty ones fail validation.
+- [x] T005 Test: Create builds every attribute, extensions included, from a fixed EntityChange and EventContext.
+- [x] T006 Test: several bad fields give one Validation error whose Errors hold every child.
+- [x] T007 Test: Tenant.None means no tenantid; Tenant.Of sets it; data over the cap is event.data.too\_large.
+- [x] T007a Test: a none change builds like any other, with the context's new id and time; two none events for the same entity have distinct ids and non-decreasing times.
+- [x] T008 Implement Create, Tenant and the verb rules to green.
 
 ## Phase 2: wire format and topics (stories 1, 2, 6)
 
-- [ ] T009 Test: ToJson writes a valid structured CloudEvent (required attributes, extensions, data only when present), and null-valued attributes read back as unset.
-- [ ] T010 Test: FromJson round trip over generated events; each malformed document gives its own Validation code and never throws.
-- [ ] T011 Test: TopicFor encodes each part to one token (. \* > # % whitespace), is reversible, uses \_ for no tenant, and encodes a real tenant named \_.
-- [ ] T011a Test: the filter builder for entity-only, entity-and-id, verb-only and tenant-only selections, each checked against the topics it should and shouldn't match, dotted entity types included.
-- [ ] T012 Implement to green.
+- [x] T009 Test: ToJson writes a valid structured CloudEvent (required attributes, extensions, data only when present), and null-valued attributes read back as unset.
+- [x] T010 Test: FromJson round trip over generated events; each malformed document gives its own Validation code and never throws.
+- [x] T011 Test: Topics.For encodes each part to one token (. \* > # % whitespace), is reversible, uses \_ for no tenant, and encodes a real tenant named \_.
+- [x] T011a Test: the filter builder for entity-only, entity-and-id, verb-only and tenant-only selections, each checked against the topics it should and shouldn't match, dotted entity types included.
+- [x] T012 Implement to green.
 
 ## Phase 3: publisher and subscriber (stories 1, 2, 4, 5)
 
