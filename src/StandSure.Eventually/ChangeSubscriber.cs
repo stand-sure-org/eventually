@@ -9,22 +9,73 @@ namespace StandSure.Eventually;
 /// <summary>The subscriber: parses each message and calls the handler, counting and dropping what fails.</summary>
 public sealed partial class ChangeSubscriber : IChangeSubscriber
 {
+    private readonly IEventTransport transport;
+    private readonly ILogger<ChangeSubscriber> logger;
+    private long received;
+    private long dropped;
+    private long failed;
+
     /// <summary>Creates the subscriber.</summary>
     public ChangeSubscriber(IEventTransport transport, ILogger<ChangeSubscriber> logger)
     {
-        _ = (transport, logger);
+        ArgumentNullException.ThrowIfNull(transport);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        this.transport = transport;
+        this.logger = logger;
     }
 
     /// <summary>Events handed to a handler that completed.</summary>
-    public long Received => 0;
+    public long Received => Interlocked.Read(ref this.received);
 
     /// <summary>Messages that weren't a valid event, dropped.</summary>
-    public long Dropped => 0;
+    public long Dropped => Interlocked.Read(ref this.dropped);
 
     /// <summary>Events whose handler threw, counted and not redelivered.</summary>
-    public long Failed => 0;
+    public long Failed => Interlocked.Read(ref this.failed);
 
     /// <inheritdoc />
-    public Result<IAsyncDisposable> Subscribe(string filter, Func<ChangeEvent, CancellationToken, Task> handler) =>
-        Result.Failure<IAsyncDisposable>(Error.Unexpected("eventually.not_implemented", "Subscribe is not implemented yet."));
+    public Result<IAsyncDisposable> Subscribe(string filter, Func<ChangeEvent, CancellationToken, Task> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        return this.transport.Subscribe(filter, (message, ct) => this.DeliverAsync(message, handler, ct));
+    }
+
+    [LoggerMessage(EventId = 3, Level = LogLevel.Warning, Message = "Dropped a message on {Topic} that is not a valid event: {ErrorCode}")]
+    private static partial void LogDropped(ILogger logger, string topic, string errorCode);
+
+    [LoggerMessage(EventId = 4, Level = LogLevel.Error, Message = "The handler failed for event {CloudEventId} on {Topic}")]
+    private static partial void LogHandlerFailed(ILogger logger, Exception exception, string cloudEventId, string topic);
+
+    private async Task DeliverAsync(TransportMessage message, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct)
+    {
+        var e = ChangeEvents.FromJson(message.Body).Match<ChangeEvent?>(
+            onFailure: error =>
+            {
+                Interlocked.Increment(ref this.dropped);
+                LogDropped(this.logger, message.Topic, error.Code);
+                return null;
+            },
+            onSuccess: parsed => parsed);
+
+        if (e is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await handler(e, ct).ConfigureAwait(false);
+            Interlocked.Increment(ref this.received);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Interlocked.Increment(ref this.failed);
+            LogHandlerFailed(this.logger, ex, e.Id, message.Topic);
+        }
+    }
 }

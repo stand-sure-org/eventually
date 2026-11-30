@@ -28,14 +28,14 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 ## Phase 3: publisher and subscriber (stories 1, 2, 4, 5)
 
-- [ ] T013 Test: publish through the in-memory transport with a fixed TimeProvider sends exactly one message on the expected topic.
-- [ ] T014 Test: a transport failure becomes Unavailable; cancellation propagates; nothing else escapes.
-- [ ] T014a Test: with no handler, a transport failure writes one log entry at Error with id, type, subject, topic, kind and code, and no data (fake logger).
-- [ ] T014b Test: a configured OnUndelivered runs once after the log entry with the event, topic and error; a throwing handler is logged at Error and PublishAsync still returns the transport failure.
-- [ ] T014c Test: a Validation failure is returned without logging or calling the handler.
-- [ ] T015 Test: publishing to a topic with no subscribers succeeds.
-- [ ] T016 Test: a throwing handler is counted and not redelivered; a malformed message is dropped and counted.
-- [ ] T017 Implement publisher, subscriber, undelivered handling and in-memory transport to green.
+- [x] T013 Test: publish through the in-memory transport with a fixed TimeProvider sends exactly one message on the expected topic.
+- [x] T014 Test: a transport failure becomes Unavailable; cancellation propagates; nothing else escapes.
+- [x] T014a Test: with no handler, a transport failure writes one log entry at Error with id, type, subject, topic, kind and code, and no data (fake logger).
+- [x] T014b Test: a configured OnUndelivered runs once after the log entry with the event, topic and error; a throwing handler is logged at Error and PublishAsync still returns the transport failure.
+- [x] T014c Test: a Validation failure is returned without logging or calling the handler.
+- [x] T015 Test: publishing to a topic with no subscribers succeeds.
+- [x] T016 Test: a throwing handler is counted and not redelivered; a malformed message is dropped and counted.
+- [x] T017 Implement publisher, subscriber, undelivered handling and in-memory transport to green.
 
 ## Phase 4: DI (story 3)
 
