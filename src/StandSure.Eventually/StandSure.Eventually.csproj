@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="StandSure.Functional" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>
