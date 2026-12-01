@@ -36,11 +36,11 @@ public sealed class RegistrationTests
 
         await StartAsync(provider);
         var received = new List<ChangeEvent>();
-        Ok(provider.GetRequiredService<IChangeSubscriber>().Subscribe(Topics.Root + ".>", (e, _) =>
+        Ok(await provider.GetRequiredService<IChangeSubscriber>().SubscribeAsync(Topics.Root + ".>", (e, _) =>
         {
             received.Add(e);
             return Task.CompletedTask;
-        }));
+        }, Ct));
         Ok(await provider.GetRequiredService<IChangePublisher>().PublishAsync(Change(), Ct));
 
         received.Should().ContainSingle().Which.Time.Should().Be(Now);

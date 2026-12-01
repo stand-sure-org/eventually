@@ -67,7 +67,7 @@ public static class Topics
 public interface IEventTransport
 {
     Task<Result<Unit>> SendAsync(TransportMessage message, CancellationToken ct);
-    Result<IAsyncDisposable> Subscribe(string filter, Func<TransportMessage, CancellationToken, Task> onMessage);
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
 }
 
 public interface IChangePublisher
@@ -78,7 +78,7 @@ public interface IChangePublisher
 public interface IChangeSubscriber
 {
     // Parses each message; a malformed one is dropped and counted, a throwing handler is counted, neither is redelivered.
-    Result<IAsyncDisposable> Subscribe(string filter, Func<ChangeEvent, CancellationToken, Task> handler);
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct);
 }
 
 // For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message.

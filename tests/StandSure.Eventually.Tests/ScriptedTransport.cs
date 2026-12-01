@@ -15,8 +15,8 @@ internal sealed class ScriptedTransport(Func<TransportMessage, CancellationToken
         return send(message, ct);
     }
 
-    public Result<IAsyncDisposable> Subscribe(string filter, Func<TransportMessage, CancellationToken, Task> onMessage) =>
-        Result.Failure<IAsyncDisposable>(Error.Unexpected("test.not_supported", "The scripted transport doesn't subscribe."));
+    public Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct) =>
+        Task.FromResult(Result.Failure<IAsyncDisposable>(Error.Unexpected("test.not_supported", "The scripted transport doesn't subscribe.")));
 
     public static ScriptedTransport Failing(Error error) => new((_, _) => Task.FromResult(Result.Failure<Unit>(error)));
 

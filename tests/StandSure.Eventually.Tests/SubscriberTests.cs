@@ -27,11 +27,11 @@ public sealed class SubscriberTests
         var transport = new InMemoryTransport();
         var subscriber = new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>());
         var received = new List<ChangeEvent>();
-        Ok(subscriber.Subscribe(Filter("StandSure.Billing.Invoice"), (e, _) =>
+        Ok(await subscriber.SubscribeAsync(Filter("StandSure.Billing.Invoice"), (e, _) =>
         {
             received.Add(e);
             return Task.CompletedTask;
-        }));
+        }, Ct));
         var publisher = Publisher(transport);
 
         Ok(await publisher.PublishAsync(Change(), Ct));
@@ -48,11 +48,11 @@ public sealed class SubscriberTests
     {
         var transport = new InMemoryTransport();
         var calls = 0;
-        var subscription = Ok(new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>()).Subscribe(Filter("StandSure.Billing.Invoice"), (_, _) =>
+        var subscription = Ok(await new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>()).SubscribeAsync(Filter("StandSure.Billing.Invoice"), (_, _) =>
         {
             calls++;
             return Task.CompletedTask;
-        }));
+        }, Ct));
 
         await subscription.DisposeAsync();
         Ok(await Publisher(transport).PublishAsync(Change(), Ct));
@@ -66,8 +66,8 @@ public sealed class SubscriberTests
         var transport = new InMemoryTransport();
         var subscriber = new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>());
         var calls = 0;
-        Ok(subscriber.Subscribe(Filter("StandSure.Billing.Invoice"), (_, _) => Task.FromResult(++calls)));
-        Ok(subscriber.Subscribe(Ok(Topics.Filter(tenant: Tenant.Of("t1"))), (_, _) => Task.FromResult(++calls)));
+        Ok(await subscriber.SubscribeAsync(Filter("StandSure.Billing.Invoice"), (_, _) => Task.FromResult(++calls), Ct));
+        Ok(await subscriber.SubscribeAsync(Ok(Topics.Filter(tenant: Tenant.Of("t1"))), (_, _) => Task.FromResult(++calls), Ct));
 
         Ok(await Publisher(transport).PublishAsync(Change(), Ct));
 
@@ -79,7 +79,7 @@ public sealed class SubscriberTests
     {
         var transport = new InMemoryTransport();
         var calls = 0;
-        Ok(new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>()).Subscribe(Topics.Root + ".>", (_, _) => Task.FromResult(++calls)));
+        Ok(await new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>()).SubscribeAsync(Topics.Root + ".>", (_, _) => Task.FromResult(++calls), Ct));
         var publisher = Publisher(transport);
 
         Ok(await publisher.PublishAsync(Change(), Ct));
@@ -95,11 +95,11 @@ public sealed class SubscriberTests
         var logger = new RecordingLogger<ChangeSubscriber>();
         var subscriber = new ChangeSubscriber(transport, logger);
         var calls = 0;
-        Ok(subscriber.Subscribe(Filter("StandSure.Billing.Invoice"), (_, _) =>
+        Ok(await subscriber.SubscribeAsync(Filter("StandSure.Billing.Invoice"), (_, _) =>
         {
             calls++;
             throw new InvalidOperationException("handler broke");
-        }));
+        }, Ct));
 
         Ok(await Publisher(transport).PublishAsync(Change(), Ct));
 
@@ -118,7 +118,7 @@ public sealed class SubscriberTests
         var logger = new RecordingLogger<ChangeSubscriber>();
         var subscriber = new ChangeSubscriber(transport, logger);
         var calls = 0;
-        Ok(subscriber.Subscribe(Filter("StandSure.Billing.Invoice"), (_, _) => Task.FromResult(++calls)));
+        Ok(await subscriber.SubscribeAsync(Filter("StandSure.Billing.Invoice"), (_, _) => Task.FromResult(++calls), Ct));
 
         Ok(await transport.SendAsync(new TransportMessage(InvoiceTopic, Utf8("not json")), Ct));
 
@@ -132,9 +132,9 @@ public sealed class SubscriberTests
     [InlineData("standsure..eventually")]
     [InlineData("standsure.>.eventually")]
     [InlineData("stand sure.eventually")]
-    public void InMemorySubscribe_BadFilter_IsInvalid(string filter)
+    public async Task InMemorySubscribe_BadFilter_IsInvalid(string filter)
     {
-        var error = Failed(new InMemoryTransport().Subscribe(filter, (_, _) => Task.CompletedTask));
+        var error = Failed(await new InMemoryTransport().SubscribeAsync(filter, (_, _) => Task.CompletedTask, Ct));
 
         error.Kind.Should().Be(ErrorKind.Validation);
         error.Code.Should().Be("filter.invalid");
@@ -144,7 +144,7 @@ public sealed class SubscriberTests
     public async Task InMemorySend_ARawSubscriberThatThrows_DoesNotFailTheSend()
     {
         var transport = new InMemoryTransport();
-        Ok(transport.Subscribe(Topics.Root + ".>", (_, _) => throw new InvalidOperationException("raw handler broke")));
+        Ok(await transport.SubscribeAsync(Topics.Root + ".>", (_, _) => throw new InvalidOperationException("raw handler broke"), Ct));
 
         Ok(await Publisher(transport).PublishAsync(Change(), Ct));
 

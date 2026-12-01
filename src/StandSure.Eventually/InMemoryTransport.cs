@@ -63,9 +63,15 @@ public sealed class InMemoryTransport : IEventTransport
     }
 
     /// <inheritdoc />
-    public Result<IAsyncDisposable> Subscribe(string filter, Func<TransportMessage, CancellationToken, Task> onMessage)
+    public Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(onMessage);
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(this.Subscribe(filter, onMessage));
+    }
+
+    private Result<IAsyncDisposable> Subscribe(string filter, Func<TransportMessage, CancellationToken, Task> onMessage)
+    {
 
         var tokens = (filter ?? string.Empty).Split('.');
         if (!IsValidFilter(tokens))

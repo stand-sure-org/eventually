@@ -43,8 +43,8 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 ## Phase 5: NATS (stories 3, 5)
 
-- [ ] T019 Extract the abstract contract suite and run it against in-memory.
-- [ ] T020 NATS adapter passes the same suite against a NATS server in CI.
+- [x] T019 Extract the abstract contract suite and run it against in-memory. Subscribing became async (SubscribeAsync), since NATS and AMQP register subscriptions over the network.
+- [ ] T020 NATS adapter passes the same suite against a NATS server, run locally and excluded from GitHub CI (tests that talk to anything real stay out of CI).
 - [ ] T021 Benchmark: publish to an unsubscribed subject vs build and serialize.
 
 ## Phase 6: finish

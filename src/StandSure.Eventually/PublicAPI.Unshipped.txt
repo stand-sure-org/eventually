@@ -31,7 +31,7 @@ StandSure.Eventually.ChangeSubscriber.ChangeSubscriber(StandSure.Eventually.IEve
 StandSure.Eventually.ChangeSubscriber.Dropped.get -> long
 StandSure.Eventually.ChangeSubscriber.Failed.get -> long
 StandSure.Eventually.ChangeSubscriber.Received.get -> long
-StandSure.Eventually.ChangeSubscriber.Subscribe(string! filter, System.Func<StandSure.Eventually.ChangeEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.ChangeSubscriber.SubscribeAsync(string! filter, System.Func<StandSure.Eventually.ChangeEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable!>>!
 StandSure.Eventually.ChangeVerb
 StandSure.Eventually.ChangeVerb.Archive = 4 -> StandSure.Eventually.ChangeVerb
 StandSure.Eventually.ChangeVerb.Create = 1 -> StandSure.Eventually.ChangeVerb
@@ -84,15 +84,15 @@ StandSure.Eventually.EventuallyServiceCollectionExtensions
 StandSure.Eventually.IChangePublisher
 StandSure.Eventually.IChangePublisher.PublishAsync(StandSure.Eventually.EntityChange! change, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
 StandSure.Eventually.IChangeSubscriber
-StandSure.Eventually.IChangeSubscriber.Subscribe(string! filter, System.Func<StandSure.Eventually.ChangeEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.IChangeSubscriber.SubscribeAsync(string! filter, System.Func<StandSure.Eventually.ChangeEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable!>>!
 StandSure.Eventually.IEventTransport
 StandSure.Eventually.IEventTransport.SendAsync(StandSure.Eventually.TransportMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
-StandSure.Eventually.IEventTransport.Subscribe(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.IEventTransport.SubscribeAsync(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable!>>!
 StandSure.Eventually.InMemoryTransport
 StandSure.Eventually.InMemoryTransport.InMemoryTransport() -> void
 StandSure.Eventually.InMemoryTransport.SendAsync(StandSure.Eventually.TransportMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
 StandSure.Eventually.InMemoryTransport.Sent.get -> System.Collections.Generic.IReadOnlyList<StandSure.Eventually.TransportMessage!>!
-StandSure.Eventually.InMemoryTransport.Subscribe(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.InMemoryTransport.SubscribeAsync(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable!>>!
 StandSure.Eventually.Tenant
 StandSure.Eventually.Tenant.Equals(StandSure.Eventually.Tenant other) -> bool
 StandSure.Eventually.Tenant.Id.get -> StandSure.Functional.Option<string!>
