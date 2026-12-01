@@ -3,7 +3,7 @@
 ## Stack
 
 - .NET 11 and C# 15, same global constraints as stand-sure-functional (warnings as errors, no throwing APIs, failure-first Match, braces, one type per file, xUnit v3 with AwesomeAssertions, feature branches, draft PRs).
-- StandSure.Functional from the stand-sure-org GitHub Packages feed (main has published 0.1.0-rc-2).
+- StandSure.Functional 1.0.0 from the stand-sure-org GitHub Packages feed.
 - Core depends only on StandSure.Functional, Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Logging.Abstractions (for the undelivered-event log). JSON through System.Text.Json. Time comes from the BCL TimeProvider, ids from Guid.CreateVersion7.
 - NATS adapter on NATS.Net (3.4.1, published Nov 19 on nuget.org). AMQP adapter on RabbitMQ.Client (7.3.0) in a later phase.
 - The wire is always CloudEvents structured JSON. In code, an event is our own immutable C# record rather than the CloudNative.CloudEvents SDK's CloudEvent class: the record gives value equality and Option-typed fields for pure functions and property tests, and validation returns a Result, where the SDK's CloudEvent is a mutable attribute bag whose setters validate on assignment and whose Validate throws InvalidOperationException. The cost is writing our own small JSON formatter for about ten attributes. An optional StandSure.Eventually.CloudEvents package can map to and from the SDK's CloudEvent for anyone using its Kafka, MQTT or HTTP bindings. The SDK's NATS binding is a third-party 1.0.0-preview from April 2023 on the old NATS.Client, past the repo's two-year staleness rule.
