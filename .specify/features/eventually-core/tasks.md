@@ -39,7 +39,7 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 ## Phase 4: DI (story 3)
 
-- [ ] T018 Test: AddEventually().UseInMemory() resolves the publisher; no transport or two transports fail at startup.
+- [x] T018 Test: AddEventually().UseInMemory() resolves the publisher; no transport or two transports fail at startup.
 
 ## Phase 5: NATS (stories 3, 5)
 

@@ -185,7 +185,7 @@ services.AddEventually(o =>
         .UseNats(o => o.Url = "nats://localhost:4222");
 ```
 
-Options are validated at startup. UseInMemory() serves tests and samples.
+Options are validated at startup (ValidateOnStart, run by the host): Source is required, MaxDataBytes must be positive, and exactly one IEventTransport must be registered, so zero or two fail before the first publish. UseInMemory() serves tests and samples. Publisher, subscriber and transport are singletons; TimeProvider defaults to TimeProvider.System unless the app registers its own, and logging falls back to a null logger when the app registers none. A transport adapter registers itself through EventuallyBuilder.Services.
 
 ## Projects
 
