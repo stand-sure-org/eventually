@@ -33,6 +33,7 @@ public static class Topics
     public static Result<string> For(ChangeEvent e)
     {
         var problems = ChangeEvents.Check(e);
+
         if (problems.Count > 0)
         {
             return ChangeEvents.Invalid<string>(problems);
@@ -52,13 +53,16 @@ public static class Topics
     public static Result<TopicParts> Parse(string topic)
     {
         var tokens = (topic ?? string.Empty).Split(Separator);
+
         if (tokens.Length != TokenCount || !string.Equals(tokens[0] + Separator + tokens[1], Root, StringComparison.Ordinal))
         {
-            return Failure<TopicParts>("topic.invalid", [Error.Validation("topic.shape", $"A topic is {Root}.{{entitytype}}.{{action}}.{{entityid}}.{{tenant}}.")]);
+            return Failure<TopicParts>("topic.invalid",
+                [Error.Validation("topic.shape", $"A topic is {Root}.{{entitytype}}.{{action}}.{{entityid}}.{{tenant}}.")]);
         }
 
         List<Error> problems = [];
         var entityType = Decoded(tokens[2], Rules.EntityType, problems);
+
         var action = ChangeVerbs.FromToken(tokens[3]).Match<ChangeVerb?>(
             onFailure: error =>
             {
@@ -66,10 +70,14 @@ public static class Topics
                 return null;
             },
             onSuccess: verb => verb);
+
         var entityId = Decoded(tokens[4], Rules.EntityId, problems);
+
         Tenant? tenant = tokens[5] == NoTenant
             ? (Tenant?)Tenant.None
-            : Decoded(tokens[5], Rules.TenantId, problems) is { } id ? Tenant.Of(id) : null;
+            : Decoded(tokens[5], Rules.TenantId, problems) is { } id
+                ? Tenant.Of(id)
+                : null;
 
         if (problems.Count > 0 || entityType is null || action is null || entityId is null || tenant is null)
         {
@@ -91,6 +99,7 @@ public static class Topics
     {
         List<Error> problems = [];
         var entityTypeToken = entityType.Match(onNone: () => AnyToken, onSome: value => Encoded(value, Rules.EntityType, problems));
+
         var actionToken = action.Match(
             onNone: () => AnyToken,
             onSome: verb => ChangeVerbs.ToToken(verb).Match(
@@ -100,7 +109,9 @@ public static class Topics
                     return AnyToken;
                 },
                 onSuccess: token => token));
+
         var entityIdToken = entityId.Match(onNone: () => AnyToken, onSome: value => Encoded(value, Rules.EntityId, problems));
+
         var tenantToken = tenant.Match(
             onNone: () => AnyToken,
             onSome: t => t.Id.Match(onNone: () => NoTenant, onSome: value => Encoded(value, Rules.TenantId, problems)));
@@ -121,9 +132,11 @@ public static class Topics
     public static Result<string> ValidateFilter(string filter)
     {
         var tokens = (filter ?? string.Empty).Split(Separator);
+
         for (var i = 0; i < tokens.Length; i++)
         {
             var token = tokens[i];
+
             if (token.Length == 0
                 || token.Any(char.IsWhiteSpace)
                 || (token.Contains('>', StringComparison.Ordinal) && (token != ">" || i != tokens.Length - 1))
@@ -133,7 +146,7 @@ public static class Topics
             }
         }
 
-        return filter;
+        return filter!;
     }
 
     /// <summary>
@@ -149,11 +162,13 @@ public static class Topics
 
         var builder = new StringBuilder(value.Length);
         Span<byte> utf8 = stackalloc byte[4];
+
         foreach (var rune in value.EnumerateRunes())
         {
             if (MustEncode(rune))
             {
                 var length = rune.EncodeToUtf8(utf8);
+
                 for (var i = 0; i < length; i++)
                 {
                     builder.Append('%').Append(utf8[i].ToString("X2", CultureInfo.InvariantCulture));
@@ -179,6 +194,7 @@ public static class Topics
         var bytes = new List<byte>(token.Length);
         Span<byte> utf8 = stackalloc byte[4];
         var i = 0;
+
         while (i < token.Length)
         {
             if (token[i] == '%')
@@ -195,6 +211,7 @@ public static class Topics
             else if (Rune.TryGetRuneAt(token, i, out var rune) && !MustEncode(rune))
             {
                 var length = rune.EncodeToUtf8(utf8);
+
                 for (var b = 0; b < length; b++)
                 {
                     bytes.Add(utf8[b]);
