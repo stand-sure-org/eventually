@@ -1,0 +1,151 @@
+[assembly: System.Reflection.AssemblyMetadata("IsAotCompatible", "True")]
+[assembly: System.Reflection.AssemblyMetadata("IsTrimmable", "True")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v11.0", FrameworkDisplayName=".NET 11.0")]
+namespace StandSure.Eventually
+{
+    public sealed class ChangeEvent : System.IEquatable<StandSure.Eventually.ChangeEvent>
+    {
+        public const string DataContentType = "application/json";
+        public const string MediaType = "application/cloudevents+json";
+        public const string SpecVersion = "1.0";
+        public const string Type = "standsure.eventually";
+        public ChangeEvent(string Id, System.Uri Source, string Subject, System.DateTimeOffset Time, string EntityType, string EntityId, StandSure.Eventually.ChangeVerb Action, StandSure.Functional.Option<string> TenantId, StandSure.Functional.Option<System.Text.Json.JsonElement> Data) { }
+        public StandSure.Eventually.ChangeVerb Action { get; init; }
+        public StandSure.Functional.Option<System.Text.Json.JsonElement> Data { get; init; }
+        public string EntityId { get; init; }
+        public string EntityType { get; init; }
+        public string Id { get; init; }
+        public System.Uri Source { get; init; }
+        public string Subject { get; init; }
+        public StandSure.Functional.Option<string> TenantId { get; init; }
+        public System.DateTimeOffset Time { get; init; }
+    }
+    public static class ChangeEvents
+    {
+        public static StandSure.Functional.Result<StandSure.Eventually.ChangeEvent> Create(StandSure.Eventually.EntityChange change, StandSure.Eventually.EventContext context) { }
+        public static StandSure.Functional.Result<StandSure.Eventually.ChangeEvent> FromJson(System.ReadOnlyMemory<byte> json) { }
+        public static StandSure.Functional.Result<System.ReadOnlyMemory<byte>> ToJson(StandSure.Eventually.ChangeEvent e) { }
+    }
+    public sealed class ChangePublisher : StandSure.Eventually.IChangePublisher
+    {
+        public ChangePublisher(StandSure.Eventually.IEventTransport transport, StandSure.Eventually.EventuallyOptions options, System.TimeProvider time, Microsoft.Extensions.Logging.ILogger<StandSure.Eventually.ChangePublisher> logger) { }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> PublishAsync(StandSure.Eventually.EntityChange change, System.Threading.CancellationToken ct) { }
+    }
+    public sealed class ChangeSubscriber : StandSure.Eventually.IChangeSubscriber
+    {
+        public ChangeSubscriber(StandSure.Eventually.IEventTransport transport, Microsoft.Extensions.Logging.ILogger<StandSure.Eventually.ChangeSubscriber> logger) { }
+        public long Dropped { get; }
+        public long Failed { get; }
+        public long Received { get; }
+        public StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.ChangeEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task> handler) { }
+    }
+    public enum ChangeVerb
+    {
+        None = 0,
+        Create = 1,
+        Update = 2,
+        Patch = 3,
+        Archive = 4,
+        Delete = 5,
+        Purge = 6,
+    }
+    public static class ChangeVerbs
+    {
+        public static StandSure.Functional.Result<StandSure.Eventually.ChangeVerb> FromToken(string token) { }
+        public static StandSure.Functional.Result<string> ToToken(StandSure.Eventually.ChangeVerb verb) { }
+    }
+    public sealed class EntityChange : System.IEquatable<StandSure.Eventually.EntityChange>
+    {
+        public EntityChange(string EntityType, string EntityId, StandSure.Eventually.ChangeVerb Verb, StandSure.Eventually.Tenant Tenant, StandSure.Functional.Option<System.Text.Json.JsonElement> Data) { }
+        public StandSure.Functional.Option<System.Text.Json.JsonElement> Data { get; init; }
+        public string EntityId { get; init; }
+        public string EntityType { get; init; }
+        public StandSure.Eventually.Tenant Tenant { get; init; }
+        public StandSure.Eventually.ChangeVerb Verb { get; init; }
+    }
+    public sealed class EventContext : System.IEquatable<StandSure.Eventually.EventContext>
+    {
+        public const int DefaultMaxDataBytes = 65536;
+        public EventContext(System.Uri Source, System.DateTimeOffset Now, System.Guid Id) { }
+        public System.Guid Id { get; init; }
+        public int MaxDataBytes { get; init; }
+        public System.DateTimeOffset Now { get; init; }
+        public System.Uri Source { get; init; }
+    }
+    public sealed class EventuallyBuilder
+    {
+        public Microsoft.Extensions.DependencyInjection.IServiceCollection Services { get; }
+        public StandSure.Eventually.EventuallyBuilder UseInMemory() { }
+    }
+    public sealed class EventuallyOptions
+    {
+        public EventuallyOptions() { }
+        public int MaxDataBytes { get; set; }
+        public System.Func<StandSure.Eventually.UndeliveredEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task>? OnUndelivered { get; set; }
+        public System.Uri? Source { get; set; }
+    }
+    public static class EventuallyServiceCollectionExtensions
+    {
+        public static StandSure.Eventually.EventuallyBuilder AddEventually(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<StandSure.Eventually.EventuallyOptions> configure) { }
+    }
+    public interface IChangePublisher
+    {
+        System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> PublishAsync(StandSure.Eventually.EntityChange change, System.Threading.CancellationToken ct);
+    }
+    public interface IChangeSubscriber
+    {
+        StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.ChangeEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task> handler);
+    }
+    public interface IEventTransport
+    {
+        System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> SendAsync(StandSure.Eventually.TransportMessage message, System.Threading.CancellationToken ct);
+        StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage);
+    }
+    public sealed class InMemoryTransport : StandSure.Eventually.IEventTransport
+    {
+        public InMemoryTransport() { }
+        public System.Collections.Generic.IReadOnlyList<StandSure.Eventually.TransportMessage> Sent { get; }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> SendAsync(StandSure.Eventually.TransportMessage message, System.Threading.CancellationToken ct) { }
+        public StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage) { }
+    }
+    public readonly struct Tenant : System.IEquatable<StandSure.Eventually.Tenant>
+    {
+        public StandSure.Functional.Option<string> Id { get; }
+        public static StandSure.Eventually.Tenant None { get; }
+        public static StandSure.Eventually.Tenant Of(string id) { }
+    }
+    public sealed class TopicParts : System.IEquatable<StandSure.Eventually.TopicParts>
+    {
+        public TopicParts(string EntityType, StandSure.Eventually.ChangeVerb Action, string EntityId, StandSure.Eventually.Tenant Tenant) { }
+        public StandSure.Eventually.ChangeVerb Action { get; init; }
+        public string EntityId { get; init; }
+        public string EntityType { get; init; }
+        public StandSure.Eventually.Tenant Tenant { get; init; }
+    }
+    public static class Topics
+    {
+        public const string AnyToken = "*";
+        public const string NoTenant = "_";
+        public const string Root = "standsure.eventually";
+        public static StandSure.Functional.Result<string> DecodeToken(string token) { }
+        public static string EncodeToken(string value) { }
+        public static StandSure.Functional.Result<string> Filter(StandSure.Functional.Option<string> entityType = default, StandSure.Functional.Option<StandSure.Eventually.ChangeVerb> action = default, StandSure.Functional.Option<string> entityId = default, StandSure.Functional.Option<StandSure.Eventually.Tenant> tenant = default) { }
+        public static StandSure.Functional.Result<string> For(StandSure.Eventually.ChangeEvent e) { }
+        public static StandSure.Functional.Result<StandSure.Eventually.TopicParts> Parse(string topic) { }
+    }
+    public sealed class TransportMessage : System.IEquatable<StandSure.Eventually.TransportMessage>
+    {
+        public const string ContentType = "application/cloudevents+json";
+        public TransportMessage(string Topic, System.ReadOnlyMemory<byte> Body) { }
+        public System.ReadOnlyMemory<byte> Body { get; init; }
+        public string Topic { get; init; }
+        public static StandSure.Functional.Result<StandSure.Eventually.TransportMessage> For(StandSure.Eventually.ChangeEvent e) { }
+    }
+    public sealed class UndeliveredEvent : System.IEquatable<StandSure.Eventually.UndeliveredEvent>
+    {
+        public UndeliveredEvent(StandSure.Eventually.ChangeEvent Event, string Topic, StandSure.Functional.Error Error) { }
+        public StandSure.Functional.Error Error { get; init; }
+        public StandSure.Eventually.ChangeEvent Event { get; init; }
+        public string Topic { get; init; }
+    }
+}
