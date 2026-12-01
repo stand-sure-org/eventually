@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 using PublicApiGenerator;
@@ -9,17 +10,22 @@ using Xunit;
 namespace StandSure.Eventually.ApprovalTests;
 
 /// <summary>
-/// Fails when the public API differs from <c>PublicApi.verified.txt</c>, so a breaking change can't slip in unnoticed.
+/// Fails when a package's public API differs from its <c>PublicApi*.verified.txt</c>, so a breaking change can't slip in unnoticed.
 /// An intended change is approved by replacing the verified file with the received one.
 /// </summary>
 public sealed class PublicApiTests
 {
     [Fact]
-    public void PublicApi_HasNotChanged()
+    public void PublicApi_HasNotChanged() => Verify(typeof(ChangeEvent).Assembly, "PublicApi");
+
+    [Fact]
+    public void NatsPublicApi_HasNotChanged() => Verify(typeof(Nats.NatsTransport).Assembly, "PublicApi.Nats");
+
+    private static void Verify(Assembly assembly, string name)
     {
-        var actual = Normalize(typeof(ChangeEvent).Assembly.GeneratePublicApi());
-        var verifiedPath = Path.Combine(SourceDirectory(), "PublicApi.verified.txt");
-        var receivedPath = Path.Combine(SourceDirectory(), "PublicApi.received.txt");
+        var actual = Normalize(assembly.GeneratePublicApi());
+        var verifiedPath = Path.Combine(SourceDirectory(), name + ".verified.txt");
+        var receivedPath = Path.Combine(SourceDirectory(), name + ".received.txt");
         var expected = File.Exists(verifiedPath) ? Normalize(File.ReadAllText(verifiedPath)) : null;
 
         if (expected == actual)

@@ -132,6 +132,7 @@ namespace StandSure.Eventually
         public static StandSure.Functional.Result<string> Filter(StandSure.Functional.Option<string> entityType = default, StandSure.Functional.Option<StandSure.Eventually.ChangeVerb> action = default, StandSure.Functional.Option<string> entityId = default, StandSure.Functional.Option<StandSure.Eventually.Tenant> tenant = default) { }
         public static StandSure.Functional.Result<string> For(StandSure.Eventually.ChangeEvent e) { }
         public static StandSure.Functional.Result<StandSure.Eventually.TopicParts> Parse(string topic) { }
+        public static StandSure.Functional.Result<string> ValidateFilter(string filter) { }
     }
     public sealed class TransportMessage : System.IEquatable<StandSure.Eventually.TransportMessage>
     {

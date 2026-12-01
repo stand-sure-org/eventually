@@ -67,49 +67,18 @@ public sealed class InMemoryTransport : IEventTransport
     {
         ArgumentNullException.ThrowIfNull(onMessage);
         ct.ThrowIfCancellationRequested();
-        return Task.FromResult(this.Subscribe(filter, onMessage));
+        return Task.FromResult(Topics.ValidateFilter(filter).Map(valid => this.Subscribe(valid.Split('.'), onMessage)));
     }
 
-    private Result<IAsyncDisposable> Subscribe(string filter, Func<TransportMessage, CancellationToken, Task> onMessage)
+    private IAsyncDisposable Subscribe(string[] tokens, Func<TransportMessage, CancellationToken, Task> onMessage)
     {
-
-        var tokens = (filter ?? string.Empty).Split('.');
-        if (!IsValidFilter(tokens))
-        {
-            return Result.Failure<IAsyncDisposable>(Error.Validation("filter.invalid", $"'{filter}' is not a valid filter."));
-        }
-
         var subscription = new Subscription(this, tokens, onMessage);
         lock (this.gate)
         {
             this.subscriptions.Add(subscription);
         }
 
-        return Result.Success<IAsyncDisposable>(subscription);
-    }
-
-    private static bool IsValidFilter(string[] tokens)
-    {
-        for (var i = 0; i < tokens.Length; i++)
-        {
-            var token = tokens[i];
-            if (token.Length == 0 || token.Any(char.IsWhiteSpace))
-            {
-                return false;
-            }
-
-            if (token.Contains('>', StringComparison.Ordinal) && (token != ">" || i != tokens.Length - 1))
-            {
-                return false;
-            }
-
-            if (token.Contains('*', StringComparison.Ordinal) && token != "*")
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return subscription;
     }
 
     private static bool Matches(string[] filter, string[] topic)

@@ -94,4 +94,28 @@ public sealed class FilterTests
             "event.entity_id.required",
             "event.tenant_id.required");
     }
+
+    [Theory]
+    [InlineData("standsure.eventually.>")]
+    [InlineData("standsure.eventually.*.delete.*.*")]
+    [InlineData("standsure.eventually.StandSure%2EBilling%2EInvoice.*.42.t1")]
+    [InlineData(">")]
+    public void ValidateFilter_GoodFilter_ComesBackUnchanged(string filter) =>
+        Ok(Topics.ValidateFilter(filter)).Should().Be(filter);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("standsure..eventually")]
+    [InlineData("standsure.eventually.")]
+    [InlineData("standsure.>.eventually")]
+    [InlineData("standsure.eventually.>>")]
+    [InlineData("standsure.ev*nt")]
+    [InlineData("stand sure.eventually")]
+    public void ValidateFilter_BadFilter_IsInvalid(string filter)
+    {
+        var error = Failed(Topics.ValidateFilter(filter));
+
+        error.Kind.Should().Be(ErrorKind.Validation);
+        error.Code.Should().Be("filter.invalid");
+    }
 }

@@ -30,4 +30,5 @@ The spec, plan and tasks live in `.specify/features/eventually-core/`. Read them
 
 - .NET 11 SDK (see `global.json`). StandSure.Functional comes from the stand-sure-org GitHub Packages feed, which needs a token with `read:packages`.
 - `dotnet test` runs the xUnit v3 tests.
+- Tests that talk to a real backend carry `[Trait("Category", "Integration")]` and run locally only; GitHub CI passes `--filter-not-trait Category=Integration`. The NATS contract tests need a NATS server on nats://localhost:4222 (or `EVENTUALLY_NATS_URL`). Every test project must keep at least one test that runs in CI, since a run with no tests fails.
 - CI uses the Oui-DELIVER reusable workflows in `.github/workflows/`.

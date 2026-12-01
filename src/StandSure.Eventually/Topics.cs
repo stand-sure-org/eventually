@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace StandSure.Eventually;
@@ -110,6 +111,29 @@ public static class Topics
         }
 
         return string.Join(Separator, Root, entityTypeToken, actionToken, entityIdToken, tenantToken);
+    }
+
+    /// <summary>
+    /// Checks a subscription filter: dot-separated, non-empty tokens without whitespace, where <c>*</c> stands alone for
+    /// one token and <c>&gt;</c> stands alone, last, for the rest. Returns the filter, or a Validation error
+    /// <c>filter.invalid</c>. Every transport checks filters this way before it subscribes.
+    /// </summary>
+    public static Result<string> ValidateFilter(string filter)
+    {
+        var tokens = (filter ?? string.Empty).Split(Separator);
+        for (var i = 0; i < tokens.Length; i++)
+        {
+            var token = tokens[i];
+            if (token.Length == 0
+                || token.Any(char.IsWhiteSpace)
+                || (token.Contains('>', StringComparison.Ordinal) && (token != ">" || i != tokens.Length - 1))
+                || (token.Contains('*', StringComparison.Ordinal) && token != AnyToken))
+            {
+                return Result.Failure<string>(Error.Validation("filter.invalid", $"'{filter}' is not a valid filter."));
+            }
+        }
+
+        return filter;
     }
 
     /// <summary>
