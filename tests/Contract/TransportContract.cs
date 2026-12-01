@@ -80,7 +80,7 @@ public abstract class TransportContract : IAsyncLifetime
         e.Action.Should().Be(ChangeVerb.Update);
         e.TenantId.Match<string?>(onNone: () => null, onSome: t => t).Should().Be("t1");
         e.Subject.Should().Be($"{this.entityType}:update:42");
-        e.Data.Match(onNone: () => false, onSome: d => JsonElement.DeepEquals(d, Json("""{"total":12.5,"lines":[1,2]}"""))).Should().BeTrue();
+        e.Data.Match(onNone: () => false, onSome: d => JsonElement.DeepEquals(d, Json("""{"total":12.5,"lines":[1,2]}""").GetValueOrDefault(new JsonElement()))).Should().BeTrue();
     }
 
     [Fact]
