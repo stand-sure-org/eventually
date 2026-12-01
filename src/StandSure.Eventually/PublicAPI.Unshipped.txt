@@ -1,1 +1,191 @@
 #nullable enable
+StandSure.Eventually.ChangeEvent
+StandSure.Eventually.ChangeEvent.<Clone>$() -> StandSure.Eventually.ChangeEvent!
+StandSure.Eventually.ChangeEvent.Action.get -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeEvent.Action.init -> void
+StandSure.Eventually.ChangeEvent.ChangeEvent(string! Id, System.Uri! Source, string! Subject, System.DateTimeOffset Time, string! EntityType, string! EntityId, StandSure.Eventually.ChangeVerb Action, StandSure.Functional.Option<string!> TenantId, StandSure.Functional.Option<System.Text.Json.JsonElement> Data) -> void
+StandSure.Eventually.ChangeEvent.Data.get -> StandSure.Functional.Option<System.Text.Json.JsonElement>
+StandSure.Eventually.ChangeEvent.Data.init -> void
+StandSure.Eventually.ChangeEvent.Deconstruct(out string! Id, out System.Uri! Source, out string! Subject, out System.DateTimeOffset Time, out string! EntityType, out string! EntityId, out StandSure.Eventually.ChangeVerb Action, out StandSure.Functional.Option<string!> TenantId, out StandSure.Functional.Option<System.Text.Json.JsonElement> Data) -> void
+StandSure.Eventually.ChangeEvent.EntityId.get -> string!
+StandSure.Eventually.ChangeEvent.EntityId.init -> void
+StandSure.Eventually.ChangeEvent.EntityType.get -> string!
+StandSure.Eventually.ChangeEvent.EntityType.init -> void
+StandSure.Eventually.ChangeEvent.Equals(StandSure.Eventually.ChangeEvent? other) -> bool
+StandSure.Eventually.ChangeEvent.Id.get -> string!
+StandSure.Eventually.ChangeEvent.Id.init -> void
+StandSure.Eventually.ChangeEvent.Source.get -> System.Uri!
+StandSure.Eventually.ChangeEvent.Source.init -> void
+StandSure.Eventually.ChangeEvent.Subject.get -> string!
+StandSure.Eventually.ChangeEvent.Subject.init -> void
+StandSure.Eventually.ChangeEvent.TenantId.get -> StandSure.Functional.Option<string!>
+StandSure.Eventually.ChangeEvent.TenantId.init -> void
+StandSure.Eventually.ChangeEvent.Time.get -> System.DateTimeOffset
+StandSure.Eventually.ChangeEvent.Time.init -> void
+StandSure.Eventually.ChangeEvents
+StandSure.Eventually.ChangePublisher
+StandSure.Eventually.ChangePublisher.ChangePublisher(StandSure.Eventually.IEventTransport! transport, StandSure.Eventually.EventuallyOptions! options, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<StandSure.Eventually.ChangePublisher!>! logger) -> void
+StandSure.Eventually.ChangePublisher.PublishAsync(StandSure.Eventually.EntityChange! change, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
+StandSure.Eventually.ChangeSubscriber
+StandSure.Eventually.ChangeSubscriber.ChangeSubscriber(StandSure.Eventually.IEventTransport! transport, Microsoft.Extensions.Logging.ILogger<StandSure.Eventually.ChangeSubscriber!>! logger) -> void
+StandSure.Eventually.ChangeSubscriber.Dropped.get -> long
+StandSure.Eventually.ChangeSubscriber.Failed.get -> long
+StandSure.Eventually.ChangeSubscriber.Received.get -> long
+StandSure.Eventually.ChangeSubscriber.Subscribe(string! filter, System.Func<StandSure.Eventually.ChangeEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.Archive = 4 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.Create = 1 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.Delete = 5 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.None = 0 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.Patch = 3 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.Purge = 6 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerb.Update = 2 -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.ChangeVerbs
+StandSure.Eventually.EntityChange
+StandSure.Eventually.EntityChange.<Clone>$() -> StandSure.Eventually.EntityChange!
+StandSure.Eventually.EntityChange.Data.get -> StandSure.Functional.Option<System.Text.Json.JsonElement>
+StandSure.Eventually.EntityChange.Data.init -> void
+StandSure.Eventually.EntityChange.Deconstruct(out string! EntityType, out string! EntityId, out StandSure.Eventually.ChangeVerb Verb, out StandSure.Eventually.Tenant Tenant, out StandSure.Functional.Option<System.Text.Json.JsonElement> Data) -> void
+StandSure.Eventually.EntityChange.EntityChange(string! EntityType, string! EntityId, StandSure.Eventually.ChangeVerb Verb, StandSure.Eventually.Tenant Tenant, StandSure.Functional.Option<System.Text.Json.JsonElement> Data) -> void
+StandSure.Eventually.EntityChange.EntityId.get -> string!
+StandSure.Eventually.EntityChange.EntityId.init -> void
+StandSure.Eventually.EntityChange.EntityType.get -> string!
+StandSure.Eventually.EntityChange.EntityType.init -> void
+StandSure.Eventually.EntityChange.Equals(StandSure.Eventually.EntityChange? other) -> bool
+StandSure.Eventually.EntityChange.Tenant.get -> StandSure.Eventually.Tenant
+StandSure.Eventually.EntityChange.Tenant.init -> void
+StandSure.Eventually.EntityChange.Verb.get -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.EntityChange.Verb.init -> void
+StandSure.Eventually.EventContext
+StandSure.Eventually.EventContext.<Clone>$() -> StandSure.Eventually.EventContext!
+StandSure.Eventually.EventContext.Deconstruct(out System.Uri! Source, out System.DateTimeOffset Now, out System.Guid Id) -> void
+StandSure.Eventually.EventContext.Equals(StandSure.Eventually.EventContext? other) -> bool
+StandSure.Eventually.EventContext.EventContext(System.Uri! Source, System.DateTimeOffset Now, System.Guid Id) -> void
+StandSure.Eventually.EventContext.Id.get -> System.Guid
+StandSure.Eventually.EventContext.Id.init -> void
+StandSure.Eventually.EventContext.MaxDataBytes.get -> int
+StandSure.Eventually.EventContext.MaxDataBytes.init -> void
+StandSure.Eventually.EventContext.Now.get -> System.DateTimeOffset
+StandSure.Eventually.EventContext.Now.init -> void
+StandSure.Eventually.EventContext.Source.get -> System.Uri!
+StandSure.Eventually.EventContext.Source.init -> void
+StandSure.Eventually.EventuallyBuilder
+StandSure.Eventually.EventuallyBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+StandSure.Eventually.EventuallyBuilder.UseInMemory() -> StandSure.Eventually.EventuallyBuilder!
+StandSure.Eventually.EventuallyOptions
+StandSure.Eventually.EventuallyOptions.EventuallyOptions() -> void
+StandSure.Eventually.EventuallyOptions.MaxDataBytes.get -> int
+StandSure.Eventually.EventuallyOptions.MaxDataBytes.set -> void
+StandSure.Eventually.EventuallyOptions.OnUndelivered.get -> System.Func<StandSure.Eventually.UndeliveredEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+StandSure.Eventually.EventuallyOptions.OnUndelivered.set -> void
+StandSure.Eventually.EventuallyOptions.Source.get -> System.Uri?
+StandSure.Eventually.EventuallyOptions.Source.set -> void
+StandSure.Eventually.EventuallyServiceCollectionExtensions
+StandSure.Eventually.IChangePublisher
+StandSure.Eventually.IChangePublisher.PublishAsync(StandSure.Eventually.EntityChange! change, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
+StandSure.Eventually.IChangeSubscriber
+StandSure.Eventually.IChangeSubscriber.Subscribe(string! filter, System.Func<StandSure.Eventually.ChangeEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.IEventTransport
+StandSure.Eventually.IEventTransport.SendAsync(StandSure.Eventually.TransportMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
+StandSure.Eventually.IEventTransport.Subscribe(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.InMemoryTransport
+StandSure.Eventually.InMemoryTransport.InMemoryTransport() -> void
+StandSure.Eventually.InMemoryTransport.SendAsync(StandSure.Eventually.TransportMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
+StandSure.Eventually.InMemoryTransport.Sent.get -> System.Collections.Generic.IReadOnlyList<StandSure.Eventually.TransportMessage!>!
+StandSure.Eventually.InMemoryTransport.Subscribe(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage) -> StandSure.Functional.Result<System.IAsyncDisposable!>
+StandSure.Eventually.Tenant
+StandSure.Eventually.Tenant.Equals(StandSure.Eventually.Tenant other) -> bool
+StandSure.Eventually.Tenant.Id.get -> StandSure.Functional.Option<string!>
+StandSure.Eventually.Tenant.Tenant() -> void
+StandSure.Eventually.TopicParts
+StandSure.Eventually.TopicParts.<Clone>$() -> StandSure.Eventually.TopicParts!
+StandSure.Eventually.TopicParts.Action.get -> StandSure.Eventually.ChangeVerb
+StandSure.Eventually.TopicParts.Action.init -> void
+StandSure.Eventually.TopicParts.Deconstruct(out string! EntityType, out StandSure.Eventually.ChangeVerb Action, out string! EntityId, out StandSure.Eventually.Tenant Tenant) -> void
+StandSure.Eventually.TopicParts.EntityId.get -> string!
+StandSure.Eventually.TopicParts.EntityId.init -> void
+StandSure.Eventually.TopicParts.EntityType.get -> string!
+StandSure.Eventually.TopicParts.EntityType.init -> void
+StandSure.Eventually.TopicParts.Equals(StandSure.Eventually.TopicParts? other) -> bool
+StandSure.Eventually.TopicParts.Tenant.get -> StandSure.Eventually.Tenant
+StandSure.Eventually.TopicParts.Tenant.init -> void
+StandSure.Eventually.TopicParts.TopicParts(string! EntityType, StandSure.Eventually.ChangeVerb Action, string! EntityId, StandSure.Eventually.Tenant Tenant) -> void
+StandSure.Eventually.Topics
+StandSure.Eventually.TransportMessage
+StandSure.Eventually.TransportMessage.<Clone>$() -> StandSure.Eventually.TransportMessage!
+StandSure.Eventually.TransportMessage.Body.get -> System.ReadOnlyMemory<byte>
+StandSure.Eventually.TransportMessage.Body.init -> void
+StandSure.Eventually.TransportMessage.Deconstruct(out string! Topic, out System.ReadOnlyMemory<byte> Body) -> void
+StandSure.Eventually.TransportMessage.Equals(StandSure.Eventually.TransportMessage? other) -> bool
+StandSure.Eventually.TransportMessage.Topic.get -> string!
+StandSure.Eventually.TransportMessage.Topic.init -> void
+StandSure.Eventually.TransportMessage.TransportMessage(string! Topic, System.ReadOnlyMemory<byte> Body) -> void
+StandSure.Eventually.UndeliveredEvent
+StandSure.Eventually.UndeliveredEvent.<Clone>$() -> StandSure.Eventually.UndeliveredEvent!
+StandSure.Eventually.UndeliveredEvent.Deconstruct(out StandSure.Eventually.ChangeEvent! Event, out string! Topic, out StandSure.Functional.Error! Error) -> void
+StandSure.Eventually.UndeliveredEvent.Equals(StandSure.Eventually.UndeliveredEvent? other) -> bool
+StandSure.Eventually.UndeliveredEvent.Error.get -> StandSure.Functional.Error!
+StandSure.Eventually.UndeliveredEvent.Error.init -> void
+StandSure.Eventually.UndeliveredEvent.Event.get -> StandSure.Eventually.ChangeEvent!
+StandSure.Eventually.UndeliveredEvent.Event.init -> void
+StandSure.Eventually.UndeliveredEvent.Topic.get -> string!
+StandSure.Eventually.UndeliveredEvent.Topic.init -> void
+StandSure.Eventually.UndeliveredEvent.UndeliveredEvent(StandSure.Eventually.ChangeEvent! Event, string! Topic, StandSure.Functional.Error! Error) -> void
+const StandSure.Eventually.ChangeEvent.DataContentType = "application/json" -> string!
+const StandSure.Eventually.ChangeEvent.MediaType = "application/cloudevents+json" -> string!
+const StandSure.Eventually.ChangeEvent.SpecVersion = "1.0" -> string!
+const StandSure.Eventually.ChangeEvent.Type = "standsure.eventually" -> string!
+const StandSure.Eventually.EventContext.DefaultMaxDataBytes = 65536 -> int
+const StandSure.Eventually.Topics.AnyToken = "*" -> string!
+const StandSure.Eventually.Topics.NoTenant = "_" -> string!
+const StandSure.Eventually.Topics.Root = "standsure.eventually" -> string!
+const StandSure.Eventually.TransportMessage.ContentType = "application/cloudevents+json" -> string!
+override StandSure.Eventually.ChangeEvent.Equals(object? obj) -> bool
+override StandSure.Eventually.ChangeEvent.GetHashCode() -> int
+override StandSure.Eventually.ChangeEvent.ToString() -> string!
+override StandSure.Eventually.EntityChange.Equals(object? obj) -> bool
+override StandSure.Eventually.EntityChange.GetHashCode() -> int
+override StandSure.Eventually.EntityChange.ToString() -> string!
+override StandSure.Eventually.EventContext.Equals(object? obj) -> bool
+override StandSure.Eventually.EventContext.GetHashCode() -> int
+override StandSure.Eventually.EventContext.ToString() -> string!
+override StandSure.Eventually.Tenant.GetHashCode() -> int
+override StandSure.Eventually.TopicParts.Equals(object? obj) -> bool
+override StandSure.Eventually.TopicParts.GetHashCode() -> int
+override StandSure.Eventually.TopicParts.ToString() -> string!
+override StandSure.Eventually.TransportMessage.Equals(object? obj) -> bool
+override StandSure.Eventually.TransportMessage.GetHashCode() -> int
+override StandSure.Eventually.TransportMessage.ToString() -> string!
+override StandSure.Eventually.UndeliveredEvent.Equals(object? obj) -> bool
+override StandSure.Eventually.UndeliveredEvent.GetHashCode() -> int
+override StandSure.Eventually.UndeliveredEvent.ToString() -> string!
+static StandSure.Eventually.ChangeEvent.operator !=(StandSure.Eventually.ChangeEvent? left, StandSure.Eventually.ChangeEvent? right) -> bool
+static StandSure.Eventually.ChangeEvent.operator ==(StandSure.Eventually.ChangeEvent? left, StandSure.Eventually.ChangeEvent? right) -> bool
+static StandSure.Eventually.ChangeEvents.Create(StandSure.Eventually.EntityChange! change, StandSure.Eventually.EventContext! context) -> StandSure.Functional.Result<StandSure.Eventually.ChangeEvent!>
+static StandSure.Eventually.ChangeEvents.FromJson(System.ReadOnlyMemory<byte> json) -> StandSure.Functional.Result<StandSure.Eventually.ChangeEvent!>
+static StandSure.Eventually.ChangeEvents.ToJson(StandSure.Eventually.ChangeEvent! e) -> StandSure.Functional.Result<System.ReadOnlyMemory<byte>>
+static StandSure.Eventually.ChangeVerbs.FromToken(string! token) -> StandSure.Functional.Result<StandSure.Eventually.ChangeVerb>
+static StandSure.Eventually.ChangeVerbs.ToToken(StandSure.Eventually.ChangeVerb verb) -> StandSure.Functional.Result<string!>
+static StandSure.Eventually.EntityChange.operator !=(StandSure.Eventually.EntityChange? left, StandSure.Eventually.EntityChange? right) -> bool
+static StandSure.Eventually.EntityChange.operator ==(StandSure.Eventually.EntityChange? left, StandSure.Eventually.EntityChange? right) -> bool
+static StandSure.Eventually.EventContext.operator !=(StandSure.Eventually.EventContext? left, StandSure.Eventually.EventContext? right) -> bool
+static StandSure.Eventually.EventContext.operator ==(StandSure.Eventually.EventContext? left, StandSure.Eventually.EventContext? right) -> bool
+static StandSure.Eventually.EventuallyServiceCollectionExtensions.AddEventually(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<StandSure.Eventually.EventuallyOptions!>! configure) -> StandSure.Eventually.EventuallyBuilder!
+static StandSure.Eventually.Tenant.None.get -> StandSure.Eventually.Tenant
+static StandSure.Eventually.Tenant.Of(string! id) -> StandSure.Eventually.Tenant
+static StandSure.Eventually.Tenant.operator !=(StandSure.Eventually.Tenant left, StandSure.Eventually.Tenant right) -> bool
+static StandSure.Eventually.Tenant.operator ==(StandSure.Eventually.Tenant left, StandSure.Eventually.Tenant right) -> bool
+static StandSure.Eventually.TopicParts.operator !=(StandSure.Eventually.TopicParts? left, StandSure.Eventually.TopicParts? right) -> bool
+static StandSure.Eventually.TopicParts.operator ==(StandSure.Eventually.TopicParts? left, StandSure.Eventually.TopicParts? right) -> bool
+static StandSure.Eventually.Topics.DecodeToken(string! token) -> StandSure.Functional.Result<string!>
+static StandSure.Eventually.Topics.EncodeToken(string! value) -> string!
+static StandSure.Eventually.Topics.Filter(StandSure.Functional.Option<string!> entityType = default(StandSure.Functional.Option<string!>), StandSure.Functional.Option<StandSure.Eventually.ChangeVerb> action = default(StandSure.Functional.Option<StandSure.Eventually.ChangeVerb>), StandSure.Functional.Option<string!> entityId = default(StandSure.Functional.Option<string!>), StandSure.Functional.Option<StandSure.Eventually.Tenant> tenant = default(StandSure.Functional.Option<StandSure.Eventually.Tenant>)) -> StandSure.Functional.Result<string!>
+static StandSure.Eventually.Topics.For(StandSure.Eventually.ChangeEvent! e) -> StandSure.Functional.Result<string!>
+static StandSure.Eventually.Topics.Parse(string! topic) -> StandSure.Functional.Result<StandSure.Eventually.TopicParts!>
+static StandSure.Eventually.TransportMessage.For(StandSure.Eventually.ChangeEvent! e) -> StandSure.Functional.Result<StandSure.Eventually.TransportMessage!>
+static StandSure.Eventually.TransportMessage.operator !=(StandSure.Eventually.TransportMessage? left, StandSure.Eventually.TransportMessage? right) -> bool
+static StandSure.Eventually.TransportMessage.operator ==(StandSure.Eventually.TransportMessage? left, StandSure.Eventually.TransportMessage? right) -> bool
+static StandSure.Eventually.UndeliveredEvent.operator !=(StandSure.Eventually.UndeliveredEvent? left, StandSure.Eventually.UndeliveredEvent? right) -> bool
+static StandSure.Eventually.UndeliveredEvent.operator ==(StandSure.Eventually.UndeliveredEvent? left, StandSure.Eventually.UndeliveredEvent? right) -> bool
+~override StandSure.Eventually.Tenant.Equals(object obj) -> bool
+~override StandSure.Eventually.Tenant.ToString() -> string
