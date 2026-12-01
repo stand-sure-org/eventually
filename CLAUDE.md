@@ -13,6 +13,7 @@ The spec, plan and tasks live in `.specify/features/eventually-core/`. Read them
 - The StandSure.Functional API summary is in `docs/standsure-functional.md`.
 - Error codes are lowercase dotted, under `event.` (for example `event.entity_type.colon`). Validation failures come back as one `event.invalid` error with a child per problem.
 - Warnings are errors, nullable is on, and banned APIs are in `BannedSymbols.txt`.
+- The public API is tracked twice, so a breaking change has to be deliberate. The public API analyzer fails the build when a public symbol isn't in `PublicAPI.Shipped.txt` or `PublicAPI.Unshipped.txt` (list new ones with the RS0016 command in `src/Directory.Build.props`). `tests/StandSure.Eventually.ApprovalTests` fails when the public API differs from `PublicApi.verified.txt`; approve an intended change by replacing it with the received file.
 
 ## Settled design (Nov 25)
 

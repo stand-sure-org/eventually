@@ -1,0 +1,21 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Shipped-code docs and public API tracking apply to src/** only. PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt
+       beside each project are picked up by the analyzer: a public API change that isn't in them fails the build (RS0016,
+       RS0017). To list new symbols, run this in the project directory, then review the result:
+       dotnet clean; dotnet build | grep " RS0016" | sed -E "s/.*Symbol '(.+)' .*/\1/" | sort -u >> PublicAPI.Unshipped.txt -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DebugType>embedded</DebugType>
+    <EmbedAllSources>true</EmbedAllSources>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

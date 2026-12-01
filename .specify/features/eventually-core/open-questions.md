@@ -20,5 +20,5 @@ Still open:
 3. **Tenant:** unset tenantid on the wire with an explicit Tenant.None in code, and \_ in the topic (my pick), or a real sentinel value?
 4. **Source:** one URI reference per service, for example urn:standsure:billing?
 5. **Audit data:** new state, a diff, or before and after; the size cap; and whether audit gets a durable path despite no-ack.
-6. **Functional version:** wait for the stable stand-sure-functional tag, or start on 0.1.0-rc-2.
+6. **Functional version:** settled Dec 1: StandSure.Functional 1.0.0, with the public API analyzer and an approved API snapshot so later breaking changes are deliberate.
 
