@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NATS.Client.Core;
 
+using StandSure.Eventually.Nats;
+
 namespace StandSure.Eventually.Benchmarks;
 
 /// <summary>
