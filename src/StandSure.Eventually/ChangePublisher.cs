@@ -35,15 +35,21 @@ public sealed partial class ChangePublisher : IChangePublisher
     {
         ct.ThrowIfCancellationRequested();
 
+        using var activity = EventuallyDiagnostics.StartPublish(change);
+
         var now = this.time.GetUtcNow();
         var context = new EventContext(this.source, now, Guid.CreateVersion7(now)) { MaxDataBytes = this.options.MaxDataBytes };
 
-        return await ChangeEvents.Create(change, context)
+        var published = await ChangeEvents.Create(change, context)
             .Bind(e => TransportMessage.For(e).Map(message => (Event: e, Message: message)))
+            .Tap(ready => EventuallyDiagnostics.TagEvent(activity, ready.Event, ready.Message.Topic))
             .Match<Task<Result<Unit>>>(
                 onFailure: error => Task.FromResult(Result.Failure<Unit>(error)),
                 onSuccess: ready => this.SendAsync(ready.Event, ready.Message, ct))
             .ConfigureAwait(false);
+
+        EventuallyDiagnostics.RecordPublish(activity, change, published);
+        return published;
     }
 
     [LoggerMessage(
