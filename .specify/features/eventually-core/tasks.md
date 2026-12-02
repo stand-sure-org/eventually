@@ -49,7 +49,7 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 ## Phase 6: finish
 
-- [ ] T022 Telemetry: spans and counters, with tests on a listener. Written (Dec 2): EventuallyDiagnostics (internal), publish and process spans with CloudEvents attributes, four counters per FR-012 (handler failures count as dropped with reason handler_failed), TelemetryTests on ActivityListener and MeterListener.
+- [x] T022 Telemetry: spans and counters, with tests on a listener. Done (Dec 2, PR 8, 6 listener tests green in CI): EventuallyDiagnostics (internal), publish and process spans with CloudEvents attributes, four counters per FR-012 (handler failures count as dropped with reason handler_failed), TelemetryTests on ActivityListener and MeterListener.
 - [ ] T023 docs/llm-api-summary.md and a sample, so agents reach for the library.
 - [ ] T024 AMQP adapter against the same suite (later).
 
