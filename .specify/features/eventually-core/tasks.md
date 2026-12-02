@@ -44,7 +44,7 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 ## Phase 5: NATS (stories 3, 5)
 
 - [x] T019 Extract the abstract contract suite and run it against in-memory. Subscribing became async (SubscribeAsync), since NATS and AMQP register subscriptions over the network.
-- [ ] T020 NATS adapter passes the same suite against a NATS server, run locally and excluded from GitHub CI (tests that talk to anything real stay out of CI). Adapter written (Dec 1): NatsTransport over NATS core, UseNats, filters checked by Topics.ValidateFilter, and server-free tests that run in CI. Ticked once the suite passes against a local server.
+- [x] T020 NATS adapter passes the same suite against a NATS server, run locally and excluded from GitHub CI (tests that talk to anything real stay out of CI). Adapter written (Dec 1): NatsTransport over NATS core, UseNats, filters checked by Topics.ValidateFilter, and server-free tests that run in CI. Passed Dec 2 on a local nats-server: 29 of 29, 21 of them Integration.
 - [ ] T021 Benchmark: publish to an unsubscribed subject vs build and serialize. Written (Dec 2): benchmarks/StandSure.Eventually.Benchmarks, BenchmarkDotNet in-process, baseline is the publisher's own build and serialize, plus publish over NATS and over the in-memory transport for reference. Local only; ticked once a run on a real server shows the ratio for SC-003.
 
 ## Phase 6: finish
