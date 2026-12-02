@@ -193,7 +193,8 @@ Options are validated at startup (ValidateOnStart, run by the host): Source is r
 - InMemoryTransport lives in src/StandSure.Eventually; the abstract contract suite is shared test source in tests/Contract, compiled into each adapter's test project.
 - src/StandSure.Eventually.Nats: NATS core adapter (NatsTransport, UseNats), with tests/StandSure.Eventually.Nats.Tests.
 - src/StandSure.Eventually.Amqp: later phase.
-- tests/ per project, benchmarks/, docs/llm-api-summary.md for agents, CLAUDE.md with the consumer block.
+- benchmarks/StandSure.Eventually.Benchmarks: the SC-003 publish benchmark (BenchmarkDotNet, in-process), run locally against a NATS server; CI only compiles it.
+- tests/ per project, docs/llm-api-summary.md for agents, CLAUDE.md with the consumer block.
 
 ## Risks
 
