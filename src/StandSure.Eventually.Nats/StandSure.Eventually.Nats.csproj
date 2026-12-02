@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>$(EventuallyRootName).Nats</RootNamespace>
+    <AssemblyName>$(EventuallyRootName).Nats</AssemblyName>
+    <PackageId>$(EventuallyRootName).Nats</PackageId>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <Authors>C. J. Anderson</Authors>
+    <Company>Stand Sure, LLC</Company>
+    <Description>The NATS core transport for StandSure.Eventually.</Description>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageOutputPath>$(EventuallyPackageOutputPath)</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NATS.Client.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StandSure.Eventually\StandSure.Eventually.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

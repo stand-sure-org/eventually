@@ -1,0 +1,9 @@
+#nullable enable
+StandSure.Eventually.EventuallyBuilderNatsExtensions
+StandSure.Eventually.Nats.NatsTransport
+StandSure.Eventually.Nats.NatsTransport.DisposeAsync() -> System.Threading.Tasks.ValueTask
+StandSure.Eventually.Nats.NatsTransport.NatsTransport(NATS.Client.Core.INatsConnection! connection) -> void
+StandSure.Eventually.Nats.NatsTransport.NatsTransport(NATS.Client.Core.NatsOpts! opts) -> void
+StandSure.Eventually.Nats.NatsTransport.SendAsync(StandSure.Eventually.TransportMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
+StandSure.Eventually.Nats.NatsTransport.SubscribeAsync(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable!>>!
+static StandSure.Eventually.EventuallyBuilderNatsExtensions.UseNats(this StandSure.Eventually.EventuallyBuilder! builder, System.Func<NATS.Client.Core.NatsOpts!, NATS.Client.Core.NatsOpts!>! configure) -> StandSure.Eventually.EventuallyBuilder!

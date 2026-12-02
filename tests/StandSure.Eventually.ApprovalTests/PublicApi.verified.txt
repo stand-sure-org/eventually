@@ -37,7 +37,7 @@ namespace StandSure.Eventually
         public long Dropped { get; }
         public long Failed { get; }
         public long Received { get; }
-        public StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.ChangeEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task> handler) { }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, System.Func<StandSure.Eventually.ChangeEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task> handler, System.Threading.CancellationToken ct) { }
     }
     public enum ChangeVerb
     {
@@ -94,19 +94,19 @@ namespace StandSure.Eventually
     }
     public interface IChangeSubscriber
     {
-        StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.ChangeEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task> handler);
+        System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, System.Func<StandSure.Eventually.ChangeEvent, System.Threading.CancellationToken, System.Threading.Tasks.Task> handler, System.Threading.CancellationToken ct);
     }
     public interface IEventTransport
     {
         System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> SendAsync(StandSure.Eventually.TransportMessage message, System.Threading.CancellationToken ct);
-        StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage);
+        System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage, System.Threading.CancellationToken ct);
     }
     public sealed class InMemoryTransport : StandSure.Eventually.IEventTransport
     {
         public InMemoryTransport() { }
         public System.Collections.Generic.IReadOnlyList<StandSure.Eventually.TransportMessage> Sent { get; }
         public System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> SendAsync(StandSure.Eventually.TransportMessage message, System.Threading.CancellationToken ct) { }
-        public StandSure.Functional.Result<System.IAsyncDisposable> Subscribe(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage) { }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage, System.Threading.CancellationToken ct) { }
     }
     public readonly struct Tenant : System.IEquatable<StandSure.Eventually.Tenant>
     {
@@ -132,6 +132,7 @@ namespace StandSure.Eventually
         public static StandSure.Functional.Result<string> Filter(StandSure.Functional.Option<string> entityType = default, StandSure.Functional.Option<StandSure.Eventually.ChangeVerb> action = default, StandSure.Functional.Option<string> entityId = default, StandSure.Functional.Option<StandSure.Eventually.Tenant> tenant = default) { }
         public static StandSure.Functional.Result<string> For(StandSure.Eventually.ChangeEvent e) { }
         public static StandSure.Functional.Result<StandSure.Eventually.TopicParts> Parse(string topic) { }
+        public static StandSure.Functional.Result<string> ValidateFilter(string filter) { }
     }
     public sealed class TransportMessage : System.IEquatable<StandSure.Eventually.TransportMessage>
     {

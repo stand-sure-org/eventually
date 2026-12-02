@@ -35,10 +35,10 @@ public sealed partial class ChangeSubscriber : IChangeSubscriber
     public long Failed => Interlocked.Read(ref this.failed);
 
     /// <inheritdoc />
-    public Result<IAsyncDisposable> Subscribe(string filter, Func<ChangeEvent, CancellationToken, Task> handler)
+    public Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        return this.transport.Subscribe(filter, (message, ct) => this.DeliverAsync(message, handler, ct));
+        return this.transport.SubscribeAsync(filter, (message, token) => this.DeliverAsync(message, handler, token), ct);
     }
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Warning, Message = "Dropped a message on {Topic} that is not a valid event: {ErrorCode}")]

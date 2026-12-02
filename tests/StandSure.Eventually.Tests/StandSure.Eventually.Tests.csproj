@@ -12,6 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The transport contract (T019) is shared source, so each adapter's test project runs the same suite. -->
+    <Compile Include="..\Contract\*.cs" LinkBase="Contract" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\StandSure.Eventually\StandSure.Eventually.csproj" />
   </ItemGroup>
 </Project>

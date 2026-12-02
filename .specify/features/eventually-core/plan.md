@@ -67,7 +67,7 @@ public static class Topics
 public interface IEventTransport
 {
     Task<Result<Unit>> SendAsync(TransportMessage message, CancellationToken ct);
-    Result<IAsyncDisposable> Subscribe(string filter, Func<TransportMessage, CancellationToken, Task> onMessage);
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
 }
 
 public interface IChangePublisher
@@ -78,7 +78,7 @@ public interface IChangePublisher
 public interface IChangeSubscriber
 {
     // Parses each message; a malformed one is dropped and counted, a throwing handler is counted, neither is redelivered.
-    Result<IAsyncDisposable> Subscribe(string filter, Func<ChangeEvent, CancellationToken, Task> handler);
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct);
 }
 
 // For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message.
@@ -182,7 +182,7 @@ services.AddEventually(o =>
             o.Source = new Uri("urn:example:billing");
             o.OnUndelivered = (undelivered, ct) => deadLetters.WriteAsync(undelivered, ct); // optional
         })
-        .UseNats(o => o.Url = "nats://localhost:4222");
+        .UseNats(o => o with { Url = "nats://localhost:4222" }); // NatsOpts is an immutable record
 ```
 
 Options are validated at startup (ValidateOnStart, run by the host): Source is required, MaxDataBytes must be positive, and exactly one IEventTransport must be registered, so zero or two fail before the first publish. UseInMemory() serves tests and samples. Publisher, subscriber and transport are singletons; TimeProvider defaults to TimeProvider.System unless the app registers its own, and logging falls back to a null logger when the app registers none. A transport adapter registers itself through EventuallyBuilder.Services.
@@ -190,8 +190,8 @@ Options are validated at startup (ValidateOnStart, run by the host): Source is r
 ## Projects
 
 - src/StandSure.Eventually: types, pure functions, ports, publisher, subscriber, DI.
-- src/StandSure.Eventually.Testing: in-memory transport and the abstract contract suite.
-- src/StandSure.Eventually.Nats: NATS core adapter.
+- InMemoryTransport lives in src/StandSure.Eventually; the abstract contract suite is shared test source in tests/Contract, compiled into each adapter's test project.
+- src/StandSure.Eventually.Nats: NATS core adapter (NatsTransport, UseNats), with tests/StandSure.Eventually.Nats.Tests.
 - src/StandSure.Eventually.Amqp: later phase.
 - tests/ per project, benchmarks/, docs/llm-api-summary.md for agents, CLAUDE.md with the consumer block.
 
@@ -199,6 +199,6 @@ Options are validated at startup (ValidateOnStart, run by the host): Source is r
 
 - **Audit vs no-ack:** an audit log fed by at-most-once events can have gaps. Decide whether audit gets a durable path.
 - **Mutation and publish aren't atomic:** a crash between commit and publish loses the event. The outbox pattern fixes that but couples the library to persistence (open question 5).
-- **CI needs a NATS server:** the Oui-DELIVER .NET workflow may need a service-container option for integration tests.
+- **NATS tests need a server:** the NATS contract tests are tagged Category=Integration and run locally against a NATS server; GitHub CI filters them out (`--filter-not-trait Category=Integration`), because tests that talk to anything real stay out of CI. The adapter's other tests need no server and run in CI.
 - **Feed auth:** consuming StandSure.Functional from GitHub Packages needs a read token in CI and locally.
 

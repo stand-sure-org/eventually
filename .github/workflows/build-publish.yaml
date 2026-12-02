@@ -22,4 +22,5 @@ jobs:
       checks: write
     with:
       nugetPackagesPath: ./artifacts/packages
-      testArguments: --report-xunit-trx
+      # Tests that talk to a real backend (NATS) are tagged Integration and run locally, never in GitHub CI.
+      testArguments: --report-xunit-trx --filter-not-trait Category=Integration

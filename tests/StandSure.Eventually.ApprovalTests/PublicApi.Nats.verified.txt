@@ -1,0 +1,21 @@
+[assembly: System.Reflection.AssemblyMetadata("IsAotCompatible", "True")]
+[assembly: System.Reflection.AssemblyMetadata("IsTrimmable", "True")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v11.0", FrameworkDisplayName=".NET 11.0")]
+namespace StandSure.Eventually
+{
+    public static class EventuallyBuilderNatsExtensions
+    {
+        public static StandSure.Eventually.EventuallyBuilder UseNats(this StandSure.Eventually.EventuallyBuilder builder, System.Func<NATS.Client.Core.NatsOpts, NATS.Client.Core.NatsOpts> configure) { }
+    }
+}
+namespace StandSure.Eventually.Nats
+{
+    public sealed class NatsTransport : StandSure.Eventually.IEventTransport, System.IAsyncDisposable
+    {
+        public NatsTransport(NATS.Client.Core.INatsConnection connection) { }
+        public NatsTransport(NATS.Client.Core.NatsOpts opts) { }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> SendAsync(StandSure.Eventually.TransportMessage message, System.Threading.CancellationToken ct) { }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage, System.Threading.CancellationToken ct) { }
+    }
+}
