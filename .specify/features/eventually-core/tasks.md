@@ -45,7 +45,7 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 - [x] T019 Extract the abstract contract suite and run it against in-memory. Subscribing became async (SubscribeAsync), since NATS and AMQP register subscriptions over the network.
 - [x] T020 NATS adapter passes the same suite against a NATS server, run locally and excluded from GitHub CI (tests that talk to anything real stay out of CI). Adapter written (Dec 1): NatsTransport over NATS core, UseNats, filters checked by Topics.ValidateFilter, and server-free tests that run in CI. Passed Dec 2 on a local nats-server: 29 of 29, 21 of them Integration.
-- [ ] T021 Benchmark: publish to an unsubscribed subject vs build and serialize. Written (Dec 2): benchmarks/StandSure.Eventually.Benchmarks, BenchmarkDotNet in-process, baseline is the publisher's own build and serialize, plus publish over NATS and over the in-memory transport for reference. Local only; ticked once a run on a real server shows the ratio for SC-003.
+- [x] T021 Benchmark: publish to an unsubscribed subject vs build and serialize. benchmarks/StandSure.Eventually.Benchmarks (BenchmarkDotNet, in-process), local only. Dec 2 on an Apple M5 Max, .NET 11, local nats-server: build and serialize 1.227 us / 7.57 KB; publish over NATS to an unsubscribed subject 1.937 us / 8.27 KB (ratio 1.58, about 0.7 us and 0.7 KB added); in-memory publish 1.659 us (ratio 1.35). SC-003 met.
 
 ## Phase 6: finish
 
