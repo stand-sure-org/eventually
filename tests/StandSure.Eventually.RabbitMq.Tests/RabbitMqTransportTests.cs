@@ -9,13 +9,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 
 using Xunit;
 using Xunit.Sdk;
 
 namespace StandSure.Eventually.RabbitMq.Tests;
 
-/// <summary>What the RabbitMQ transport does without a broker, so these run in GitHub CI.</summary>
+/// <summary>What the RabbitMQ transport does without a broker, or with a fake one, so these run in GitHub CI.</summary>
 public sealed class RabbitMqTransportTests
 {
     // A loopback port nothing listens on: connecting fails at once and nothing leaves the machine.
@@ -47,7 +49,7 @@ public sealed class RabbitMqTransportTests
     {
         await using var transport = NoBrokerTransport();
 
-        var result = await transport.SubscribeAsync(filter, (_, _) => Task.CompletedTask, Ct);
+        var result = await transport.SubscribeAsync(filter, null, (_, _) => Task.CompletedTask, Ct);
 
         var error = Failed(result);
         error.Kind.Should().Be(ErrorKind.Validation);
@@ -60,7 +62,7 @@ public sealed class RabbitMqTransportTests
         await using var transport = NoBrokerTransport();
         var filter = $"{Topics.Root}.{new string('a', RabbitMqTransport.MaxKeyBytes)}.*.*.*";
 
-        var error = Failed(await transport.SubscribeAsync(filter, (_, _) => Task.CompletedTask, Ct));
+        var error = Failed(await transport.SubscribeAsync(filter, null, (_, _) => Task.CompletedTask, Ct));
 
         error.Kind.Should().Be(ErrorKind.Validation);
         error.Code.Should().Be("rabbitmq.key.too_long");
@@ -95,7 +97,7 @@ public sealed class RabbitMqTransportTests
     {
         await using var transport = NoBrokerTransport();
 
-        var result = await transport.SubscribeAsync("standsure.eventually.*.*.*.*", (_, _) => Task.CompletedTask, Ct);
+        var result = await transport.SubscribeAsync("standsure.eventually.*.*.*.*", null, (_, _) => Task.CompletedTask, Ct);
 
         var error = Failed(result);
         error.Kind.Should().Be(ErrorKind.Unavailable);
@@ -112,7 +114,82 @@ public sealed class RabbitMqTransportTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    [Fact]
+    public void SharedQueueName_IsTheNameAndAHashOfTheFilter()
+    {
+        Ok(RabbitMqTransport.SharedQueueName("standsure.eventually.*.update.*.*", "billing-worker"))
+            .Should().Be("standsure.eventually.billing-worker.2a794cc32c3bfc6b");
+        Ok(RabbitMqTransport.SharedQueueName("standsure.eventually.>", "billing-worker"))
+            .Should().Be("standsure.eventually.billing-worker.9661eefe27771e47");
+    }
+
+    [Fact]
+    public void SharedQueueName_ChecksTheFilterThenTheName()
+    {
+        Failed(RabbitMqTransport.SharedQueueName("standsure..eventually", "bad name")).Code.Should().Be("filter.invalid");
+        Failed(RabbitMqTransport.SharedQueueName("standsure.eventually.>", "bad name")).Code.Should().Be("subscription_name.invalid");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("billing worker")]
+    [InlineData("billing-\u00e9")]
+    public async Task Subscribe_BadName_IsInvalid_WithoutConnecting(string name)
+    {
+        await using var transport = NoBrokerTransport();
+
+        var error = Failed(await transport.SubscribeAsync("standsure.eventually.>", name, (_, _) => Task.CompletedTask, Ct));
+
+        error.Kind.Should().Be(ErrorKind.Validation);
+        error.Code.Should().Be("subscription_name.invalid");
+    }
+
+    [Fact]
+    public async Task Subscribe_Named_SharesOneNonExclusiveAutoDeletingQueue()
+    {
+        var broker = new FakeBroker();
+        await using var transport = new RabbitMqTransport(broker.Connection());
+        const string queue = "standsure.eventually.billing-worker.9661eefe27771e47";
+
+        await using var first = Ok(await transport.SubscribeAsync("standsure.eventually.>", "billing-worker", (_, _) => Task.CompletedTask, Ct));
+        await using var second = Ok(await transport.SubscribeAsync("standsure.eventually.>", "billing-worker", (_, _) => Task.CompletedTask, Ct));
+
+        broker.Declared.Should().Equal(
+            new FakeBroker.Declaration(queue, Durable: false, Exclusive: false, AutoDelete: true),
+            new FakeBroker.Declaration(queue, Durable: false, Exclusive: false, AutoDelete: true));
+        broker.Bound.Should().AllBeEquivalentTo(new FakeBroker.Binding(queue, RabbitMqTransport.Exchange, "standsure.eventually.#"));
+    }
+
+    [Fact]
+    public async Task Subscribe_Unnamed_GetsItsOwnServerNamedExclusiveQueue()
+    {
+        var broker = new FakeBroker();
+        await using var transport = new RabbitMqTransport(broker.Connection());
+
+        await using var subscription = Ok(await transport.SubscribeAsync("standsure.eventually.*.update.*.*", null, (_, _) => Task.CompletedTask, Ct));
+
+        broker.Declared.Should().Equal(new FakeBroker.Declaration(string.Empty, Durable: false, Exclusive: true, AutoDelete: true));
+        broker.Bound.Should().Equal(new FakeBroker.Binding("amq.gen-fake", RabbitMqTransport.Exchange, "standsure.eventually.*.update.*.*"));
+    }
+
+    [Fact]
+    public async Task Subscribe_QueueGoneBeforeConsume_IsUnavailable()
+    {
+        // A shared queue can be deleted between declare and consume, when its last other consumer leaves.
+        var notFound = new ShutdownEventArgs(ShutdownInitiator.Peer, 404, "NOT_FOUND - no queue", new InvalidOperationException("no queue"));
+        var broker = new FakeBroker { ConsumeFails = new OperationInterruptedException(notFound) };
+        await using var transport = new RabbitMqTransport(broker.Connection());
+
+        var error = Failed(await transport.SubscribeAsync("standsure.eventually.>", "billing-worker", (_, _) => Task.CompletedTask, Ct));
+
+        error.Kind.Should().Be(ErrorKind.Unavailable);
+        error.Code.Should().Be("rabbitmq.unavailable");
+    }
+
     private static RabbitMqTransport NoBrokerTransport() => new(new ConnectionFactory { Uri = NoBroker });
+
+    private static T Ok<T>(Result<T> result) =>
+        result.Match<T>(onFailure: e => throw new XunitException($"Expected success, got {e.Kind} {e.Code}: {e.Message}"), onSuccess: v => v);
 
     private static Error Failed<T>(Result<T> result) =>
         result.Match(onFailure: e => e, onSuccess: v => throw new XunitException($"Expected failure, got {v}"));

@@ -134,7 +134,7 @@ public sealed class SubscriberTests
     [InlineData("stand sure.eventually")]
     public async Task InMemorySubscribe_BadFilter_IsInvalid(string filter)
     {
-        var error = Failed(await new InMemoryTransport().SubscribeAsync(filter, (_, _) => Task.CompletedTask, Ct));
+        var error = Failed(await new InMemoryTransport().SubscribeAsync(filter, null, (_, _) => Task.CompletedTask, Ct));
 
         error.Kind.Should().Be(ErrorKind.Validation);
         error.Code.Should().Be("filter.invalid");
@@ -144,7 +144,7 @@ public sealed class SubscriberTests
     public async Task InMemorySend_ARawSubscriberThatThrows_DoesNotFailTheSend()
     {
         var transport = new InMemoryTransport();
-        Ok(await transport.SubscribeAsync(Topics.Root + ".>", (_, _) => throw new InvalidOperationException("raw handler broke"), Ct));
+        Ok(await transport.SubscribeAsync(Topics.Root + ".>", null, (_, _) => throw new InvalidOperationException("raw handler broke"), Ct));
 
         Ok(await Publisher(transport).PublishAsync(Change(), Ct));
 

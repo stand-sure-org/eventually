@@ -8,7 +8,8 @@ Implicit usings may be off: write `using StandSure.Eventually;` and a `using` fo
 - `ChangeVerb`: `None`, `Create`, `Update`, `Patch`, `Archive`, `Delete`, `Purge`. On the wire as lowercase tokens: `ChangeVerbs.ToToken(verb)`, `ChangeVerbs.FromToken(token)`.
 - `Tenant.Of(id)` or `Tenant.None`, always said on purpose. No tenant is an unset `tenantid` and the topic token `_`.
 - `IChangePublisher.PublishAsync(change, ct)` returns `Task<Result<Unit>>`. A bad change is Validation `event.invalid` (one child per problem in `Errors`), not logged. A transport failure (NATS: Unavailable `nats.unavailable`; RabbitMQ: Unavailable `rabbitmq.unavailable`, or Validation `rabbitmq.key.too_long` for a topic over RabbitMQ's 255-byte routing key limit) is logged at Error, handed to `EventuallyOptions.OnUndelivered` if set, then returned. No retries, no buffer, no acks.
-- `IChangeSubscriber.SubscribeAsync(filter, (e, ct) => ..., ct)` returns `Task<Result<IAsyncDisposable>>`: dispose it to unsubscribe. The handler gets a parsed `ChangeEvent`. At most once: a handler that throws is logged and counted, never redelivered; a message that isn't a valid event is dropped and counted. `ChangeSubscriber.Received`, `Dropped`, `Failed` are the counts.
+- `IChangeSubscriber.SubscribeAsync(filter, (e, ct) => ..., ct)` returns `Task<Result<IAsyncDisposable>>`: dispose it to unsubscribe. The handler gets a parsed `ChangeEvent`. At most once: a handler that throws is logged and counted, never redelivered; a message that isn't a valid event is dropped and counted. `ChangeSubscriber.Received`, `Dropped`, `Failed` are the counts. Without a name the subscription is private (a unique name the backend generates) and gets every matching event.
+- `IChangeSubscriber.SubscribeAsync(filter, name, (e, ct) => ..., ct)`: subscriptions with the same name and filter share the events, each event reaching one of them (NATS queue group; RabbitMQ shared queue `RabbitMqTransport.SharedQueueName(filter, name)`, non-exclusive and auto-deleting). Give every instance of one workload the same name; give each workload that wants every event its own name. The same name with another filter is a separate group. A name is 1 to 100 ASCII letters, digits, `.`, `_` or `-`, else Validation `subscription_name.invalid` (`Topics.ValidateSubscriptionName(name)`), checked after the filter.
 - `ChangeEvent`: `Id`, `Source`, `Subject` (`{entitytype}:{action}:{entityid}`), `Time`, `EntityType`, `EntityId`, `Action`, `TenantId` (`Option<string>`), `Data`. Constants `ChangeEvent.Type` (`standsure.eventually`), `SpecVersion`, `MediaType`, `DataContentType`.
 - `Topics`: `standsure.eventually.{entitytype}.{action}.{entityid}.{tenant}`, each part percent-encoded (`EncodeToken`, `DecodeToken`; a dot becomes `%2E`). `Topics.Filter(entityType:, action:, entityId:, tenant:)` builds a filter (an unset part matches any one token) or Validation `filter.invalid`; `Topics.For(e)`, `Topics.Parse(topic)`, `Topics.ValidateFilter(filter)`.
 - DI: `services.AddEventually(o => o.Source = new Uri(...))` then exactly one transport: `.UseInMemory()` or `.UseNats(o => o with { Url = "nats://host:4222" })` or `.UseRabbitMq(f => f.Uri = new Uri("amqp://host:5672/"))` (a RabbitMQ.Client `ConnectionFactory`; messages go to the durable topic exchange `standsure.eventually`, and `>` in a filter becomes `#`). Startup fails when `Source` is missing, `MaxDataBytes` (default 65536) isn't positive, or there isn't exactly one transport.
@@ -60,6 +61,20 @@ Result<IAsyncDisposable> subscription = await filter.Match(
 // Keep the IAsyncDisposable for the subscription's lifetime; DisposeAsync unsubscribes.
 ```
 
+## Share events between instances of one workload
+
+```csharp
+// Every instance of the indexer runs this: each invoice event reaches one of them.
+Result<IAsyncDisposable> indexer = await filter.Match(
+    onFailure: e => Task.FromResult(Result.Failure<IAsyncDisposable>(e)),
+    onSuccess: f => subscriber.SubscribeAsync(f, "invoice-indexer", (e, token) => search.ReindexAsync(e.EntityId, token), ct));
+
+// The auditor wants every event too, so it uses its own name (or none): it doesn't take events from the indexer.
+Result<IAsyncDisposable> auditor = await filter.Match(
+    onFailure: e => Task.FromResult(Result.Failure<IAsyncDisposable>(e)),
+    onSuccess: f => subscriber.SubscribeAsync(f, "invoice-auditor", (e, token) => audit.RecordAsync(e, token), ct));
+```
+
 ## Handle a publish result
 
 ```csharp
@@ -79,5 +94,6 @@ string outcome = (await publisher.PublishAsync(change, ct)).Match(
 - Build filters with `Topics.Filter`, not by hand: it encodes each part and uses only `*`, which means the same on NATS and AMQP. A hand-written `StandSure.Billing.Invoice` in a filter is three tokens, not one.
 - Delivery is at most once. A handler must be idempotent and must not rely on seeing every event; throwing from it loses that event.
 - `PublishAsync` with no subscribers succeeds. Most topics have none.
+- A shared name spreads events, it doesn't copy them: two workloads that both need every event must not share a name. Copying events elsewhere for redundancy belongs in the backend's own configuration, not in a subscriber.
 - `ChangeEvent.Type` is fixed; there is no per-event type to set. The verb carries what happened.
 - Never write your own Result, Option or error types alongside this library; use StandSure.Functional's.

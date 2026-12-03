@@ -18,6 +18,7 @@ namespace StandSure.Eventually.RabbitMq
         public RabbitMqTransport(RabbitMQ.Client.IConnectionFactory factory) { }
         public System.Threading.Tasks.ValueTask DisposeAsync() { }
         public System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>> SendAsync(StandSure.Eventually.TransportMessage message, System.Threading.CancellationToken ct) { }
-        public System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage, System.Threading.CancellationToken ct) { }
+        public static StandSure.Functional.Result<string> SharedQueueName(string filter, string name) { }
+        public System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable>> SubscribeAsync(string filter, string? name, System.Func<StandSure.Eventually.TransportMessage, System.Threading.CancellationToken, System.Threading.Tasks.Task> onMessage, System.Threading.CancellationToken ct) { }
     }
 }

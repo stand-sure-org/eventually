@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -230,6 +231,7 @@ public abstract class TransportContract : IAsyncLifetime
         byte[] body = [0x7b, 0x7d, 0x00, 0xff];
         await this.TrackAsync(this.Transport.SubscribeAsync(
             topic,
+            null,
             (message, _) =>
             {
                 messages.Enqueue(message);
@@ -265,12 +267,91 @@ public abstract class TransportContract : IAsyncLifetime
     [InlineData("stand sure.eventually")]
     public async Task BadFilter_IsAValidationFailure(string filter)
     {
-        var result = await this.Transport.SubscribeAsync(filter, (_, _) => Task.CompletedTask, Ct);
+        var error = Failed(await this.Transport.SubscribeAsync(filter, null, (_, _) => Task.CompletedTask, Ct));
 
-        var error = result.Match(onFailure: e => e, onSuccess: s => throw new XunitException($"Expected failure, got {s}"));
         error.Kind.Should().Be(ErrorKind.Validation);
         error.Code.Should().Be("filter.invalid");
     }
+
+    [Fact]
+    public async Task SameNameAndFilter_ShareTheEvents_EachReachingOneOfThem()
+    {
+        var name = Name();
+        var shared = new Inbox();
+        await this.TrackAsync(this.Subscriber().SubscribeAsync(this.Filter(), name, shared.AddAsync, Ct));
+        await this.TrackAsync(this.Subscriber().SubscribeAsync(this.Filter(), name, shared.AddAsync, Ct));
+        var publisher = this.Publisher();
+
+        for (var i = 1; i <= 6; i++)
+        {
+            Ok(await publisher.PublishAsync(this.Change(entityId: i.ToString(CultureInfo.InvariantCulture)), Ct));
+        }
+
+        await shared.WaitForAsync(6, this.DeliveryTimeout);
+
+        // A copy of an earlier event would arrive before this later one on the same connection.
+        Ok(await publisher.PublishAsync(this.Change(entityId: "7"), Ct));
+        (await shared.WaitForAsync(7, this.DeliveryTimeout)).Select(e => e.EntityId).Order(StringComparer.Ordinal)
+            .Should().Equal("1", "2", "3", "4", "5", "6", "7");
+    }
+
+    [Fact]
+    public async Task DifferentNames_OrNoName_EachGetEveryEvent()
+    {
+        var first = await this.SubscribeAsync(this.Filter(), Name());
+        var second = await this.SubscribeAsync(this.Filter(), Name());
+        var private1 = await this.SubscribeAsync(this.Filter());
+        var private2 = await this.SubscribeAsync(this.Filter());
+        var publisher = this.Publisher();
+
+        Ok(await publisher.PublishAsync(this.Change(entityId: "1"), Ct));
+        Ok(await publisher.PublishAsync(this.Change(entityId: "2"), Ct));
+        Ok(await publisher.PublishAsync(this.Change(entityId: "3"), Ct));
+
+        foreach (var inbox in new[] { first, second, private1, private2 })
+        {
+            (await inbox.WaitForAsync(3, this.DeliveryTimeout)).Select(e => e.EntityId).Should().Equal("1", "2", "3");
+        }
+    }
+
+    [Fact]
+    public async Task SameName_WithADifferentFilter_IsASeparateGroup()
+    {
+        var name = Name();
+        var everything = await this.SubscribeAsync(this.Filter(), name);
+        var updates = await this.SubscribeAsync(this.Filter(action: ChangeVerb.Update), name);
+
+        Ok(await this.Publisher().PublishAsync(this.Change(), Ct));
+
+        (await everything.WaitForAsync(1, this.DeliveryTimeout)).Should().ContainSingle();
+        (await updates.WaitForAsync(1, this.DeliveryTimeout)).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("billing worker")]
+    [InlineData("billing-\u00e9")]
+    [InlineData("billing>")]
+    public async Task BadName_IsAValidationFailure(string name)
+    {
+        var error = Failed(await this.Transport.SubscribeAsync(this.Filter(), name, (_, _) => Task.CompletedTask, Ct));
+
+        error.Kind.Should().Be(ErrorKind.Validation);
+        error.Code.Should().Be("subscription_name.invalid");
+    }
+
+    [Fact]
+    public async Task BadFilterAndBadName_IsTheFilterFailure()
+    {
+        var error = Failed(await this.Transport.SubscribeAsync("standsure..eventually", "bad name", (_, _) => Task.CompletedTask, Ct));
+
+        error.Code.Should().Be("filter.invalid");
+    }
+
+    private static Error Failed<T>(Result<T> result) =>
+        result.Match(onFailure: e => e, onSuccess: v => throw new XunitException($"Expected failure, got {v}"));
+
+    private static string Name() => $"contract-{Guid.NewGuid():N}";
 
     private static T Ok<T>(Result<T> result) =>
         result.Match<T>(
@@ -311,10 +392,13 @@ public abstract class TransportContract : IAsyncLifetime
 
     private ChangeSubscriber Subscriber() => new(this.Transport, NullLogger<ChangeSubscriber>.Instance);
 
-    private async Task<Inbox> SubscribeAsync(string filter)
+    private async Task<Inbox> SubscribeAsync(string filter, string? name = null)
     {
         var inbox = new Inbox();
-        await this.TrackAsync(this.Subscriber().SubscribeAsync(filter, inbox.AddAsync, Ct));
+        var subscriber = this.Subscriber();
+        await this.TrackAsync(name is null
+            ? subscriber.SubscribeAsync(filter, inbox.AddAsync, Ct)
+            : subscriber.SubscribeAsync(filter, name, inbox.AddAsync, Ct));
         return inbox;
     }
 

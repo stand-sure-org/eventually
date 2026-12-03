@@ -47,11 +47,25 @@ public sealed class NatsTransportTests
     {
         await using var transport = new NatsTransport(NatsOpts.Default with { Url = NoServer });
 
-        var result = await transport.SubscribeAsync(filter, (_, _) => Task.CompletedTask, Ct);
+        var result = await transport.SubscribeAsync(filter, null, (_, _) => Task.CompletedTask, Ct);
 
         var error = Failed(result);
         error.Kind.Should().Be(ErrorKind.Validation);
         error.Code.Should().Be("filter.invalid");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("billing worker")]
+    [InlineData("billing-\u00e9")]
+    public async Task Subscribe_BadName_IsInvalid_WithoutConnecting(string name)
+    {
+        await using var transport = new NatsTransport(NatsOpts.Default with { Url = NoServer });
+
+        var error = Failed(await transport.SubscribeAsync("standsure.eventually.>", name, (_, _) => Task.CompletedTask, Ct));
+
+        error.Kind.Should().Be(ErrorKind.Validation);
+        error.Code.Should().Be("subscription_name.invalid");
     }
 
     [Fact]

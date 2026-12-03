@@ -1,4 +1,5 @@
 using System;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,9 +13,12 @@ namespace StandSure.Eventually.RabbitMq;
 /// The transport over a RabbitMQ topic exchange (AMQP 0-9-1). Each message is published to the exchange
 /// <see cref="Exchange"/> with its topic as the routing key, as CloudEvents structured JSON with the content type
 /// <c>application/cloudevents+json</c>, transient and without the mandatory flag, so a topic nobody is bound to is
-/// dropped. Success means the client wrote the message to its connection; there are no publisher confirms. Each
-/// subscription is its own exclusive, auto-deleting queue bound with the filter (<c>&gt;</c> becomes <c>#</c>), consumed
-/// with automatic acks: at most once, like NATS core. A broker that can't be reached comes back as Unavailable
+/// dropped. Success means the client wrote the message to its connection; there are no publisher confirms. An unnamed
+/// subscription is its own server-named, exclusive, auto-deleting queue; a named one consumes from the shared,
+/// non-exclusive, auto-deleting queue <see cref="SharedQueueName"/> gives its name and filter, so the broker hands each
+/// message to one of its consumers and deletes the queue when the last one leaves. Each queue is bound with the filter
+/// (<c>&gt;</c> becomes <c>#</c>) and consumed with automatic acks: at most once, like NATS core. A broker that can't
+/// be reached, or a shared queue deleted just before it is consumed, comes back as Unavailable
 /// <c>rabbitmq.unavailable</c>; a topic or filter over <see cref="MaxKeyBytes"/> UTF-8 bytes is Validation
 /// <c>rabbitmq.key.too_long</c>.
 /// </summary>
@@ -80,21 +84,33 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
 
     /// <inheritdoc />
     public async Task<Result<IAsyncDisposable>> SubscribeAsync(
-        string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
+        string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(onMessage);
         ct.ThrowIfCancellationRequested();
 
         var bindingKey = Topics.ValidateFilter(filter)
             .Map(valid => valid.EndsWith(".>", StringComparison.Ordinal) || valid == ">" ? valid[..^1] + "#" : valid)
-            .Bind(key => CheckKey(key, "filter") is { } tooLong ? Result.Failure<string>(tooLong) : Result.Success(key));
+            .Bind(key => CheckKey(key, "filter") is { } tooLong ? Result.Failure<string>(tooLong) : Result.Success(key))
+            .Bind(key => name is null ? Result.Success(key) : Topics.ValidateSubscriptionName(name).Map(_ => key));
 
+        // An empty queue name asks the broker for a fresh, server-named queue.
         return await bindingKey
             .Match<Task<Result<IAsyncDisposable>>>(
                 onFailure: error => Task.FromResult(Result.Failure<IAsyncDisposable>(error)),
-                onSuccess: key => this.SubscribeValidAsync(key, onMessage, ct))
+                onSuccess: key => this.SubscribeValidAsync(key, name is null ? string.Empty : QueueName(filter, name), onMessage, ct))
             .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The queue that subscriptions named <paramref name="name"/> on <paramref name="filter"/> share:
+    /// <c>standsure.eventually.{name}.{hash}</c>, where the hash is the first 16 lowercase hex digits of the SHA-256 of
+    /// the filter's UTF-8 bytes, so the same name on another filter is another queue. For finding it on the broker; a
+    /// bad filter or name is the same Validation error <see cref="SubscribeAsync"/> returns.
+    /// </summary>
+    public static Result<string> SharedQueueName(string filter, string name) =>
+        Topics.ValidateFilter(filter)
+            .Bind(valid => Topics.ValidateSubscriptionName(name).Map(checkedName => QueueName(valid, checkedName)));
 
     /// <summary>Closes the publishing channel, and the connection if the transport opened it.</summary>
     public async ValueTask DisposeAsync()
@@ -126,6 +142,9 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
 
         this.gate.Dispose();
     }
+
+    private static string QueueName(string filter, string name) =>
+        $"{Exchange}.{name}.{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(filter)))[..16]}";
 
     private static Error Unavailable(Exception ex) =>
         Error.Unavailable("rabbitmq.unavailable", $"RabbitMQ didn't take the request: {ex.Message}");
@@ -199,7 +218,7 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
     }
 
     private async Task<Result<IAsyncDisposable>> SubscribeValidAsync(
-        string bindingKey, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
+        string bindingKey, string queueName, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
     {
         IChannel? channel = null;
         try
@@ -216,7 +235,10 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
             }
 
             channel = await OpenChannelAsync(connection, ct).ConfigureAwait(false);
-            var queue = await channel.QueueDeclareAsync(string.Empty, false, true, true, null, false, false, ct).ConfigureAwait(false);
+            // A private queue is exclusive to this connection; a shared one isn't, so other connections can consume it.
+            // Both are transient and auto-deleting. The same declaration from every member makes it idempotent.
+            var exclusive = queueName.Length == 0;
+            var queue = await channel.QueueDeclareAsync(queueName, false, exclusive, true, null, false, false, ct).ConfigureAwait(false);
             await channel.QueueBindAsync(queue.QueueName, Exchange, bindingKey, null, false, ct).ConfigureAwait(false);
 
             var subscription = new Subscription(channel, onMessage);
@@ -239,7 +261,8 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
         }
     }
 
-    // One channel and queue per subscription. Closing the channel cancels the consumer, so the broker deletes the queue.
+    // One channel and consumer per subscription. Closing the channel cancels the consumer; the broker deletes a queue
+    // when its last consumer is gone.
     private sealed class Subscription : IAsyncDisposable
     {
         private readonly IChannel channel;

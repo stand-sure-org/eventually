@@ -25,6 +25,8 @@ public static class Topics
 
     private const int TokenCount = 6;
 
+    private const int MaxSubscriptionNameLength = 100;
+
     private const string Specials = ".*>#%";
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -150,6 +152,23 @@ public static class Topics
     }
 
     /// <summary>
+    /// Checks a subscription name: 1 to 100 characters, each an ASCII letter or digit, <c>.</c>, <c>_</c> or <c>-</c>, so
+    /// it is a valid NATS queue group and part of a RabbitMQ queue name. Returns the name, or a Validation error
+    /// <c>subscription_name.invalid</c>. Every transport checks names this way, after the filter.
+    /// </summary>
+    public static Result<string> ValidateSubscriptionName(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length > MaxSubscriptionNameLength || !name.All(IsNameCharacter))
+        {
+            return Result.Failure<string>(Error.Validation(
+                "subscription_name.invalid",
+                $"A subscription name is 1 to {MaxSubscriptionNameLength} ASCII letters, digits, '.', '_' or '-'."));
+        }
+
+        return name;
+    }
+
+    /// <summary>
     /// Percent-encodes, as UTF-8, every character NATS or AMQP treats as a separator or wildcard (<c>. * &gt; #</c>),
     /// whitespace, control characters and <c>%</c> itself. The value <c>_</c> becomes <c>%5F</c>.
     /// </summary>
@@ -234,6 +253,8 @@ public static class Topics
             return Malformed(token);
         }
     }
+
+    private static bool IsNameCharacter(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-';
 
     private static bool MustEncode(Rune rune) =>
         (rune.IsAscii && Specials.Contains((char)rune.Value, StringComparison.Ordinal)) || Rune.IsWhiteSpace(rune) || Rune.IsControl(rune);

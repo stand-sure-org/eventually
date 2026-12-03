@@ -62,12 +62,14 @@ public static class Topics
         Option<string> entityId = default, Option<Tenant> tenant = default);              // pure; filter.invalid
     public static string EncodeToken(string value);
     public static Result<string> DecodeToken(string token);                               // topic.token.malformed
+    public static Result<string> ValidateSubscriptionName(string name);                   // subscription_name.invalid
 }
 
 public interface IEventTransport
 {
     Task<Result<Unit>> SendAsync(TransportMessage message, CancellationToken ct);
-    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
+    // name null: private, every matching message. Otherwise the same name and filter share the messages (open question 8).
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
 }
 
 public interface IChangePublisher
@@ -79,9 +81,11 @@ public interface IChangeSubscriber
 {
     // Parses each message; a malformed one is dropped and counted, a throwing handler is counted, neither is redelivered.
     Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct);
+    // Shared with every subscription of the same name and filter: each event reaches one of them.
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, string name, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct);
 }
 
-// For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message.
+// For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message; a named group takes turns.
 public sealed class InMemoryTransport : IEventTransport;
 ```
 

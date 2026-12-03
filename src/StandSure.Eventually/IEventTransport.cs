@@ -14,8 +14,17 @@ public interface IEventTransport
     Task<Result<Unit>> SendAsync(TransportMessage message, CancellationToken ct);
 
     /// <summary>
-    /// Delivers every message whose topic matches <paramref name="filter"/> (<c>*</c> one token, <c>&gt;</c> the rest)
+    /// Delivers messages whose topic matches <paramref name="filter"/> (<c>*</c> one token, <c>&gt;</c> the rest)
     /// until disposed. Completes once the backend has the subscription, so a message sent afterwards reaches it.
     /// </summary>
-    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
+    /// <param name="filter">Checked with <see cref="Topics.ValidateFilter"/> first; a bad filter is <c>filter.invalid</c>.</param>
+    /// <param name="name">
+    /// Null for a private subscription that gets every matching message. Otherwise subscriptions with the same name and
+    /// filter share the messages, each reaching one of them; checked with <see cref="Topics.ValidateSubscriptionName"/>
+    /// after the filter, so a bad name is <c>subscription_name.invalid</c>.
+    /// </param>
+    /// <param name="onMessage">Called for each message delivered to this subscription.</param>
+    /// <param name="ct">Cancels the subscribing, not the subscription.</param>
+    Task<Result<IAsyncDisposable>> SubscribeAsync(
+        string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
 }

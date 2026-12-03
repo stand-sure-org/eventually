@@ -9,7 +9,9 @@ namespace StandSure.Eventually.Nats;
 /// <summary>
 /// The transport over NATS core. Each message is published on its topic as CloudEvents structured JSON with the header
 /// <c>Content-Type: application/cloudevents+json</c>. Success means the client accepted the message into its connection;
-/// NATS core gives no server receipt. A backend that can't be reached comes back as Unavailable <c>nats.unavailable</c>.
+/// NATS core gives no server receipt. A named subscription joins the queue group of that name on its filter, so NATS
+/// gives each message to one member; an unnamed one is a plain subscription. A backend that can't be reached comes back
+/// as Unavailable <c>nats.unavailable</c>.
 /// </summary>
 public sealed class NatsTransport : IEventTransport, IAsyncDisposable
 {
@@ -67,15 +69,16 @@ public sealed class NatsTransport : IEventTransport, IAsyncDisposable
 
     /// <inheritdoc />
     public async Task<Result<IAsyncDisposable>> SubscribeAsync(
-        string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
+        string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(onMessage);
         ct.ThrowIfCancellationRequested();
 
         return await Topics.ValidateFilter(filter)
+            .Bind(valid => name is null ? Result.Success(valid) : Topics.ValidateSubscriptionName(name).Map(_ => valid))
             .Match<Task<Result<IAsyncDisposable>>>(
                 onFailure: error => Task.FromResult(Result.Failure<IAsyncDisposable>(error)),
-                onSuccess: valid => this.SubscribeValidAsync(valid, onMessage, ct))
+                onSuccess: valid => this.SubscribeValidAsync(valid, name, onMessage, ct))
             .ConfigureAwait(false);
     }
 
@@ -93,13 +96,13 @@ public sealed class NatsTransport : IEventTransport, IAsyncDisposable
         Error.Unavailable("nats.unavailable", $"NATS didn't take the request: {ex.Message}");
 
     private async Task<Result<IAsyncDisposable>> SubscribeValidAsync(
-        string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
+        string filter, string? queueGroup, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
     {
         INatsSub<byte[]> sub;
         try
         {
             sub = await this.connection.SubscribeCoreAsync(
-                    filter, serializer: NatsRawSerializer<byte[]>.Default, cancellationToken: ct)
+                    filter, queueGroup, NatsRawSerializer<byte[]>.Default, cancellationToken: ct)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
