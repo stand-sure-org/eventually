@@ -46,6 +46,7 @@ public sealed partial class ChangeSubscriber : IChangeSubscriber
         string filter, string name, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(handler);
+        ct.ThrowIfCancellationRequested();
 
         // Checked here too, so a bad name never reaches a transport.
         return Topics.ValidateFilter(filter)

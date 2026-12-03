@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -84,6 +85,18 @@ public sealed class NamedSubscriptionTests
         var error = Failed(await subscriber.SubscribeAsync("standsure..eventually", "bad name", (_, _) => Task.CompletedTask, Ct));
 
         error.Code.Should().Be("filter.invalid");
+        transport.Subscribes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Subscribe_WithACancelledToken_Throws_LikeTheUnnamedOverload()
+    {
+        var transport = new ScriptedTransport((_, _) => Task.FromResult(Result.Success()));
+        var subscriber = new ChangeSubscriber(transport, new RecordingLogger<ChangeSubscriber>());
+
+        var act = () => subscriber.SubscribeAsync(AnyFilter, "bad name", (_, _) => Task.CompletedTask, new CancellationToken(canceled: true));
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
         transport.Subscribes.Should().Be(0);
     }
 
