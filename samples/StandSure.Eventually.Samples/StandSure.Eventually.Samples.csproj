@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Sample app: subscribe, publish two changes and one bad one, then report the subscriber's counts. In memory by
+    default; set EVENTUALLY_NATS_URL (for example nats://localhost:4222) to run it over NATS. CI compiles it but never
+    runs it. Exit code 0 means every step did what the sample expects.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>$(EventuallyRootName).Samples</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StandSure.Eventually.Nats\StandSure.Eventually.Nats.csproj" />
+  </ItemGroup>
+</Project>

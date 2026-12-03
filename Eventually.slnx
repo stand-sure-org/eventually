@@ -2,6 +2,9 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/StandSure.Eventually.Benchmarks/StandSure.Eventually.Benchmarks.csproj" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/StandSure.Eventually.Samples/StandSure.Eventually.Samples.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/StandSure.Eventually/StandSure.Eventually.csproj" />
     <Project Path="src/StandSure.Eventually.Nats/StandSure.Eventually.Nats.csproj" />

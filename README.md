@@ -10,7 +10,20 @@ subject  StandSure.Billing.Invoice:update:42
 topic    standsure.eventually.StandSure%2EBilling%2EInvoice.update.42.t1
 ```
 
-Status: early. The core event model and its failing tests are in; the publisher and transports come next. See `.specify/features/eventually-core/` for the spec, plan and tasks.
+Status: 0.1, not yet released. The event model, publisher, subscriber, DI, in-memory and NATS transports, and telemetry are in; AMQP comes later. See `.specify/features/eventually-core/` for the spec, plan and tasks.
+
+## Use it
+
+```csharp
+services.AddEventually(o => o.Source = new Uri("urn:standsure:billing"))
+    .UseNats(o => o with { Url = "nats://localhost:4222" }); // or .UseInMemory()
+
+// After the save commits:
+await publisher.PublishAsync(
+    new EntityChange("StandSure.Billing.Invoice", "42", ChangeVerb.Update, Tenant.Of("t1"), Option<JsonElement>.None), ct);
+```
+
+The [API summary](docs/llm-api-summary.md) is the short reference, written for people and coding agents alike; it also ships in the package under `docs/`. [samples/StandSure.Eventually.Samples](samples/StandSure.Eventually.Samples) subscribes, publishes and handles a bad change, in memory or over NATS.
 
 ## Telemetry
 
