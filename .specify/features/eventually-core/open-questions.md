@@ -21,4 +21,5 @@ Still open:
 4. **Source:** one URI reference per service, for example urn:standsure:billing?
 5. **Audit data:** new state, a diff, or before and after; the size cap; and whether audit gets a durable path despite no-ack.
 6. **Functional version:** settled Dec 1: StandSure.Functional 1.0.0, with the public API analyzer and an approved API snapshot so later breaking changes are deliberate.
+7. **Azure Service Bus adapter:** Service Bus subscriptions must be created through its admin API before anyone can receive, which FR-011 rules out for publishing. Does the adapter create a subscription per subscriber (with a SQL filter on the topic parts as application properties), or does an operator provision them?
 

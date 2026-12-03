@@ -9,7 +9,7 @@
 2. **React to a change (P1).** As a consumer, I subscribe by entity type, entity id, verb or tenant (wildcards allowed), get the event, and fetch fresh data myself.
    - Given a subscription to invoice changes of any id and verb, when an invoice.update is published, then my handler runs once with the parsed event.
    - Given a malformed message on the topic, my handler does not run; the message is dropped and counted.
-3. **Swap the backend (P1).** As an operator, I move from in-memory to NATS (and later AMQP) by changing the DI registration only.
+3. **Swap the backend (P1).** As an operator, I move from in-memory to NATS or RabbitMQ by changing the DI registration only.
    - The same contract test suite passes unchanged against every transport.
 4. **Fire and forget (P1).** Publish returns once the backend has taken the message, or failed to. There is no consumer ack, nack or redelivery in the API.
    - Given a subscriber whose handler throws, the exception is caught, logged and counted, and the message is not redelivered.
@@ -34,8 +34,8 @@
 - **FR-007 Errors.** Every expected failure is a StandSure.Functional Error: Validation for bad input, Unavailable when the backend can't take the message, Unexpected for anything else. The library throws nothing but OperationCanceledException.
 - **FR-008 Publish API.** PublishAsync(change, ct) returns Task of Result of Unit. Success means the backend took the message at the configured confirmation level, never that a consumer got it.
 - **FR-009 Subscribe API.** SubscribeAsync(filter, handler, ct) returns a Result holding a disposable subscription, once the backend has the subscription, so an event published afterwards reaches it. Disposing it stops delivery. Parse failures and handler exceptions are counted and dropped.
-- **FR-010 Transports.** One port, IEventTransport. Adapters: in-memory (tests), NATS core, then AMQP. Exactly one is registered; zero or two fails at startup.
-- **FR-011 No provisioning.** Publishing never creates topics, streams or queues. NATS core drops a subject nobody is subscribed to; on AMQP a topic exchange without the mandatory flag drops unroutable messages.
+- **FR-010 Transports.** One port, IEventTransport. Adapters: in-memory (tests), NATS core, RabbitMQ. Exactly one is registered; zero or two fails at startup.
+- **FR-011 No provisioning.** Publishing never creates topics, streams or queues. NATS core drops a subject nobody is subscribed to; on RabbitMQ a topic exchange without the mandatory flag drops unroutable messages. Declaring the one fixed exchange, standsure.eventually, is setup, not per-topic provisioning.
 - **FR-012 Telemetry.** Same pattern as StandSure.Functional: ActivitySource and Meter named StandSure.Eventually, counters for published, publish failures, received and dropped.
 - **FR-013 Library use.** No hand-rolled Result or error types. The repo's CLAUDE.md carries the consumer block from stand-sure-functional and a copy of its API summary, since agents only used the library when pointed to it.
 - **FR-014 Verb none.** none means no persisted mutation. It serves as a heartbeat, or as a caller's request that consumers re-fetch and reprocess the entity. It always carries a new id and the current time, so it never breaks time ordering, and the library offers no way to re-send an old event.
