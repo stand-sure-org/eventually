@@ -16,9 +16,9 @@ public sealed class NamedSubscriptionTests
 {
     private static readonly string AnyFilter = Topics.Root + ".>";
 
-    public static TheoryData<string?> BadNames => new()
+    // Null is an InlineData on each theory, since TheoryData's rows are non-nullable.
+    public static TheoryData<string> BadNames => new()
     {
-        null,
         string.Empty,
         new string('a', 101),
         "é",
@@ -35,6 +35,7 @@ public sealed class NamedSubscriptionTests
 
     [Theory]
     [MemberData(nameof(BadNames))]
+    [InlineData(null)]
     public async Task Subscribe_BadName_IsInvalid_BeforeTheTransportIsCalled(string? name)
     {
         var transport = new ScriptedTransport((_, _) => Task.FromResult(Result.Success()));
@@ -65,6 +66,7 @@ public sealed class NamedSubscriptionTests
 
     [Theory]
     [MemberData(nameof(BadNames))]
+    [InlineData(null)]
     public void ValidateSubscriptionName_RejectsEverythingElse(string? name)
     {
         var error = Failed(Topics.ValidateSubscriptionName(name!));
