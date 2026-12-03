@@ -53,3 +53,9 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 - [x] T023 docs/llm-api-summary.md and a sample, so agents reach for the library. Done (Dec 3): the summary in StandSure.Functional's style (API list, task-shaped examples, traps), packed into the NuGet package under docs/; samples/StandSure.Eventually.Samples subscribes, publishes two changes and a bad one, in memory or over NATS (EVENTUALLY_NATS_URL), exit code 0 when all is as expected. CI compiles it and never runs it. CLAUDE.md and README point at both.
 - [x] T024 RabbitMQ (AMQP 0-9-1) adapter against the same suite: src/StandSure.Eventually.RabbitMq, contract tests tagged Integration, server-free tests in CI.
 
+## Phase 7: named subscriptions (open question 8)
+
+- [ ] T025 Test: a subscription name that is empty, over 100 characters or holds a character outside letters, digits, '-', '_' and '.' fails as event.subscription_name.invalid, before the transport is called.
+- [ ] T026 Contract test: two subscribers with the same name and filter receive each event exactly once between them; two with different names, or with no name, each receive every event; the same name with a different filter is a separate group.
+- [ ] T027 Implement: the SubscribeAsync(filter, name, handler, ct) overload on IChangeSubscriber and ChangeSubscriber, a name parameter on IEventTransport.SubscribeAsync (null for a private subscription), round-robin in InMemoryTransport, NATS queue groups, and a named shared RabbitMQ queue. Doc comments on both overloads say how the default is named. PublicAPI files and the approval snapshot updated.
+- [ ] T028 Docs: docs/llm-api-summary.md and the sample show both overloads and when to share a name.
