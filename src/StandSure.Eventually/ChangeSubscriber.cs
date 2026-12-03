@@ -49,11 +49,14 @@ public sealed partial class ChangeSubscriber : IChangeSubscriber
 
     private async Task DeliverAsync(TransportMessage message, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct)
     {
+        using var activity = EventuallyDiagnostics.StartProcess(message.Topic);
+
         var e = ChangeEvents.FromJson(message.Body).Match<ChangeEvent?>(
             onFailure: error =>
             {
                 Interlocked.Increment(ref this.dropped);
                 LogDropped(this.logger, message.Topic, error.Code);
+                EventuallyDiagnostics.RecordInvalid(activity, error);
                 return null;
             },
             onSuccess: parsed => parsed);
@@ -63,10 +66,13 @@ public sealed partial class ChangeSubscriber : IChangeSubscriber
             return;
         }
 
+        EventuallyDiagnostics.TagEvent(activity, e, message.Topic);
+
         try
         {
             await handler(e, ct).ConfigureAwait(false);
             Interlocked.Increment(ref this.received);
+            EventuallyDiagnostics.RecordReceived(e);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -76,6 +82,7 @@ public sealed partial class ChangeSubscriber : IChangeSubscriber
         {
             Interlocked.Increment(ref this.failed);
             LogHandlerFailed(this.logger, ex, e.Id, message.Topic);
+            EventuallyDiagnostics.RecordHandlerFailed(activity, e, ex);
         }
     }
 }
