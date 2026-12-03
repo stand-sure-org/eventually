@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -16,7 +17,9 @@ namespace StandSure.Eventually.RabbitMq;
 /// dropped. Success means the client wrote the message to its connection; there are no publisher confirms. An unnamed
 /// subscription is its own server-named, exclusive, auto-deleting queue; a named one consumes from the shared,
 /// non-exclusive, auto-deleting queue <see cref="SharedQueueName"/> gives its name and filter, so the broker hands each
-/// message to one of its consumers and deletes the queue when the last one leaves. Each queue is bound with the filter
+/// message to one of its consumers and deletes the queue when the last one leaves. A shared queue is also declared with
+/// <c>x-expires</c> of one minute, so one that never got a consumer (a subscribe that failed after declaring it) is
+/// deleted instead of collecting messages. Each queue is bound with the filter
 /// (<c>&gt;</c> becomes <c>#</c>) and consumed with automatic acks: at most once, like NATS core. A broker that can't
 /// be reached, or a shared queue deleted just before it is consumed, comes back as Unavailable
 /// <c>rabbitmq.unavailable</c>; a topic or filter over <see cref="MaxKeyBytes"/> UTF-8 bytes is Validation
@@ -29,6 +32,10 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
 
     /// <summary>The longest routing or binding key AMQP 0-9-1 carries, in UTF-8 bytes.</summary>
     public const int MaxKeyBytes = 255;
+
+    private const string ExpiresArgument = "x-expires";
+
+    private const int SharedQueueExpiresMilliseconds = 60_000;
 
     private readonly IConnectionFactory? factory;
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -237,8 +244,10 @@ public sealed class RabbitMqTransport : IEventTransport, IAsyncDisposable
             channel = await OpenChannelAsync(connection, ct).ConfigureAwait(false);
             // A private queue is exclusive to this connection; a shared one isn't, so other connections can consume it.
             // Both are transient and auto-deleting. The same declaration from every member makes it idempotent.
+            // Auto-delete only applies once a queue has had a consumer, so a shared one also expires when unused.
             var exclusive = queueName.Length == 0;
-            var queue = await channel.QueueDeclareAsync(queueName, false, exclusive, true, null, false, false, ct).ConfigureAwait(false);
+            var arguments = exclusive ? null : new Dictionary<string, object?> { [ExpiresArgument] = SharedQueueExpiresMilliseconds };
+            var queue = await channel.QueueDeclareAsync(queueName, false, exclusive, true, arguments, false, false, ct).ConfigureAwait(false);
             await channel.QueueBindAsync(queue.QueueName, Exchange, bindingKey, null, false, ct).ConfigureAwait(false);
 
             var subscription = new Subscription(channel, onMessage);

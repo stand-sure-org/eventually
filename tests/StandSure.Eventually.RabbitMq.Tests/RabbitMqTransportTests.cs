@@ -145,7 +145,7 @@ public sealed class RabbitMqTransportTests
     }
 
     [Fact]
-    public async Task Subscribe_Named_SharesOneNonExclusiveAutoDeletingQueue()
+    public async Task Subscribe_Named_SharesOneNonExclusiveAutoDeletingExpiringQueue()
     {
         var broker = new FakeBroker();
         await using var transport = new RabbitMqTransport(broker.Connection());
@@ -154,9 +154,9 @@ public sealed class RabbitMqTransportTests
         await using var first = Ok(await transport.SubscribeAsync("standsure.eventually.>", "billing-worker", (_, _) => Task.CompletedTask, Ct));
         await using var second = Ok(await transport.SubscribeAsync("standsure.eventually.>", "billing-worker", (_, _) => Task.CompletedTask, Ct));
 
-        broker.Declared.Should().Equal(
-            new FakeBroker.Declaration(queue, Durable: false, Exclusive: false, AutoDelete: true),
-            new FakeBroker.Declaration(queue, Durable: false, Exclusive: false, AutoDelete: true));
+        // Auto-delete needs a consumer first; x-expires removes a shared queue whose subscribe failed before consuming.
+        var shared = new FakeBroker.Declaration(queue, Durable: false, Exclusive: false, AutoDelete: true, Expires: 60_000, ArgumentCount: 1);
+        broker.Declared.Should().Equal(shared, shared);
         broker.Bound.Should().AllBeEquivalentTo(new FakeBroker.Binding(queue, RabbitMqTransport.Exchange, "standsure.eventually.#"));
     }
 
@@ -168,7 +168,8 @@ public sealed class RabbitMqTransportTests
 
         await using var subscription = Ok(await transport.SubscribeAsync("standsure.eventually.*.update.*.*", null, (_, _) => Task.CompletedTask, Ct));
 
-        broker.Declared.Should().Equal(new FakeBroker.Declaration(string.Empty, Durable: false, Exclusive: true, AutoDelete: true));
+        broker.Declared.Should().Equal(
+            new FakeBroker.Declaration(string.Empty, Durable: false, Exclusive: true, AutoDelete: true, Expires: null, ArgumentCount: 0));
         broker.Bound.Should().Equal(new FakeBroker.Binding("amq.gen-fake", RabbitMqTransport.Exchange, "standsure.eventually.*.update.*.*"));
     }
 

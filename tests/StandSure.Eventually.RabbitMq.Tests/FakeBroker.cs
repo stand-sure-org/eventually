@@ -56,7 +56,9 @@ internal sealed class FakeBroker
                     var queue = (string)args[0]!;
                     lock (this.declared)
                     {
-                        this.declared.Add(new Declaration(queue, (bool)args[1]!, (bool)args[2]!, (bool)args[3]!));
+                        var arguments = (IDictionary<string, object?>?)args[4];
+                        this.declared.Add(new Declaration(
+                            queue, (bool)args[1]!, (bool)args[2]!, (bool)args[3]!, arguments?.TryGetValue("x-expires", out var expires) == true ? expires : null, arguments?.Count ?? 0));
                     }
 
                     return Task.FromResult(new QueueDeclareOk(queue.Length == 0 ? "amq.gen-fake" : queue, 0, 0));
@@ -80,7 +82,7 @@ internal sealed class FakeBroker
             }
         });
 
-    internal sealed record Declaration(string Queue, bool Durable, bool Exclusive, bool AutoDelete);
+    internal sealed record Declaration(string Queue, bool Durable, bool Exclusive, bool AutoDelete, object? Expires, int ArgumentCount);
 
     internal sealed record Binding(string Queue, string Exchange, string Key);
 }
