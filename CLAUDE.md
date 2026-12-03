@@ -1,6 +1,6 @@
 # Eventually
 
-A C# library that publishes one uniform CloudEvents 1.0 message for every mutation of persisted data, over a transport chosen by dependency injection (NATS, AMQP).
+A C# library that publishes one uniform CloudEvents 1.0 message for every mutation of persisted data, over a transport chosen by dependency injection (in-memory, NATS, RabbitMQ).
 
 The spec, plan and tasks live in `.specify/features/eventually-core/`. Read them before changing behaviour. Open design questions are in `open-questions.md`; don't settle them in code.
 
@@ -31,7 +31,7 @@ The spec, plan and tasks live in `.specify/features/eventually-core/`. Read them
 
 - .NET 11 SDK (see `global.json`). StandSure.Functional comes from the stand-sure-org GitHub Packages feed, which needs a token with `read:packages`.
 - `dotnet test` runs the xUnit v3 tests.
-- Tests that talk to a real backend carry `[Trait("Category", "Integration")]` and run locally only; GitHub CI passes `--filter-not-trait Category=Integration`. The NATS contract tests need a NATS server on nats://localhost:4222 (or `EVENTUALLY_NATS_URL`). Every test project must keep at least one test that runs in CI, since a run with no tests fails.
+- Tests that talk to a real backend carry `[Trait("Category", "Integration")]` and run locally only; GitHub CI passes `--filter-not-trait Category=Integration`. The NATS contract tests need a NATS server on nats://localhost:4222 (or `EVENTUALLY_NATS_URL`). The RabbitMQ contract tests need a broker on amqp://guest:guest@localhost:5672/ (or `EVENTUALLY_RABBITMQ_URL`), for example `brew services start rabbitmq` or `docker run -p 5672:5672 rabbitmq:4`. Every test project must keep at least one test that runs in CI, since a run with no tests fails.
 - The publish benchmark (SC-003) runs locally only, against the same NATS server: `dotnet run -c Release --project benchmarks/StandSure.Eventually.Benchmarks -- --filter '*'`. CI compiles it but never runs it. Results land in `BenchmarkDotNet.Artifacts/` (ignored by git).
 - The sample runs in memory with `dotnet run --project samples/StandSure.Eventually.Samples`, or over NATS with `EVENTUALLY_NATS_URL` set; exit code 0 means every step did what it expects. CI compiles it but never runs it.
 - CI uses the Oui-DELIVER reusable workflows in `.github/workflows/`.

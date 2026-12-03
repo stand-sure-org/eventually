@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>$(EventuallyRootName).RabbitMq</RootNamespace>
+    <AssemblyName>$(EventuallyRootName).RabbitMq</AssemblyName>
+    <PackageId>$(EventuallyRootName).RabbitMq</PackageId>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <Authors>C. J. Anderson</Authors>
+    <Company>Stand Sure, LLC</Company>
+    <Description>The RabbitMQ (AMQP 0-9-1 topic exchange) transport for StandSure.Eventually.</Description>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageOutputPath>$(EventuallyPackageOutputPath)</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StandSure.Eventually\StandSure.Eventually.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

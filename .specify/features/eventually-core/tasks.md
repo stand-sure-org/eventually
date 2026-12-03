@@ -51,5 +51,5 @@ Each task is red, green, refactor: the test lands first and fails, then the code
 
 - [x] T022 Telemetry: spans and counters, with tests on a listener. Done (Dec 2, PR 8, 6 listener tests green in CI): EventuallyDiagnostics (internal), publish and process spans with CloudEvents attributes, four counters per FR-012 (handler failures count as dropped with reason handler_failed), TelemetryTests on ActivityListener and MeterListener.
 - [x] T023 docs/llm-api-summary.md and a sample, so agents reach for the library. Done (Dec 3): the summary in StandSure.Functional's style (API list, task-shaped examples, traps), packed into the NuGet package under docs/; samples/StandSure.Eventually.Samples subscribes, publishes two changes and a bad one, in memory or over NATS (EVENTUALLY_NATS_URL), exit code 0 when all is as expected. CI compiles it and never runs it. CLAUDE.md and README point at both.
-- [ ] T024 AMQP adapter against the same suite (later).
+- [x] T024 RabbitMQ (AMQP 0-9-1) adapter against the same suite: src/StandSure.Eventually.RabbitMq, contract tests tagged Integration, server-free tests in CI.
 
