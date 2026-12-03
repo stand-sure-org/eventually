@@ -19,5 +19,7 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <!-- For agents: the API summary ships in the package, as StandSure.Functional's does. -->
+    <None Include="$(MSBuildThisFileDirectory)../../docs/llm-api-summary.md" Pack="true" PackagePath="docs/" Visible="false" />
   </ItemGroup>
 </Project>
