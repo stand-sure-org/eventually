@@ -38,7 +38,22 @@ public sealed partial class ChangeSubscriber : IChangeSubscriber
     public Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        return this.transport.SubscribeAsync(filter, (message, token) => this.DeliverAsync(message, handler, token), ct);
+        return this.transport.SubscribeAsync(filter, null, (message, token) => this.DeliverAsync(message, handler, token), ct);
+    }
+
+    /// <inheritdoc />
+    public Task<Result<IAsyncDisposable>> SubscribeAsync(
+        string filter, string name, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ct.ThrowIfCancellationRequested();
+
+        // Checked here too, so a bad name never reaches a transport.
+        return Topics.ValidateFilter(filter)
+            .Bind(_ => Topics.ValidateSubscriptionName(name))
+            .Match<Task<Result<IAsyncDisposable>>>(
+                onFailure: error => Task.FromResult(Result.Failure<IAsyncDisposable>(error)),
+                onSuccess: valid => this.transport.SubscribeAsync(filter, valid, (message, token) => this.DeliverAsync(message, handler, token), ct));
     }
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Warning, Message = "Dropped a message on {Topic} that is not a valid event: {ErrorCode}")]

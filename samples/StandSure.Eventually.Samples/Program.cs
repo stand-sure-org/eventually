@@ -50,13 +50,16 @@ var subscriber = provider.GetRequiredService<ChangeSubscriber>();
 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 var ct = cts.Token;
 
-// 1. Subscribe. Topics.Filter encodes each part, so the dots in the type name stay one token.
+// 1. Subscribe. Topics.Filter encodes each part, so the dots in the type name stay one token. Every instance of this
+// workload subscribes under the same name, so each event reaches one of them; a workload that wants every event uses a
+// name of its own, or leaves the name out (SubscribeAsync(filter, handler, ct)) for a private subscription.
 var seen = new TaskCompletionSource<ChangeEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
 var filter = Topics.Filter(entityType: InvoiceType, action: ChangeVerb.Update, tenant: tenant);
 var subscribed = await filter.Match(
         onFailure: error => Task.FromResult(Result.Failure<IAsyncDisposable>(error)),
         onSuccess: f => subscriber.SubscribeAsync(
             f,
+            "invoice-indexer",
             (e, _) =>
             {
                 log.Received(e.Subject, e.Source.ToString(), e.EntityId);

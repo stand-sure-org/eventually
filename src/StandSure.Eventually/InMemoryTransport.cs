@@ -9,13 +9,15 @@ namespace StandSure.Eventually;
 /// <summary>
 /// A transport in process memory, for tests. Delivery is synchronous: SendAsync returns after every matching subscriber
 /// has run. A subscriber that throws is dropped for that message, as on a real backend. Filters follow NATS:
-/// <c>*</c> matches one token and <c>&gt;</c>, last, matches the rest.
+/// <c>*</c> matches one token and <c>&gt;</c>, last, matches the rest. Subscriptions with the same name and filter take
+/// turns, in the order they subscribed.
 /// </summary>
 public sealed class InMemoryTransport : IEventTransport
 {
     private readonly Lock gate = new();
     private readonly List<TransportMessage> sent = [];
     private readonly List<Subscription> subscriptions = [];
+    private readonly Dictionary<(string Name, string Filter), int> turns = new();
 
     /// <summary>Every message sent, in order.</summary>
     public IReadOnlyList<TransportMessage> Sent
@@ -36,11 +38,11 @@ public sealed class InMemoryTransport : IEventTransport
         ct.ThrowIfCancellationRequested();
 
         var tokens = message.Topic.Split('.');
-        Subscription[] targets;
+        List<Subscription> targets;
         lock (this.gate)
         {
             this.sent.Add(message);
-            targets = [.. this.subscriptions.Where(s => Matches(s.Filter, tokens))];
+            targets = this.Targets(tokens);
         }
 
         foreach (var subscription in targets)
@@ -63,22 +65,59 @@ public sealed class InMemoryTransport : IEventTransport
     }
 
     /// <inheritdoc />
-    public Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
+    public Task<Result<IAsyncDisposable>> SubscribeAsync(
+        string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(onMessage);
         ct.ThrowIfCancellationRequested();
-        return Task.FromResult(Topics.ValidateFilter(filter).Map(valid => this.Subscribe(valid.Split('.'), onMessage)));
+        return Task.FromResult(Topics.ValidateFilter(filter)
+            .Bind(valid => name is null ? Result.Success(valid) : Topics.ValidateSubscriptionName(name).Map(_ => valid))
+            .Map(valid => this.Subscribe(valid, name, onMessage)));
     }
 
-    private IAsyncDisposable Subscribe(string[] tokens, Func<TransportMessage, CancellationToken, Task> onMessage)
+    private IAsyncDisposable Subscribe(string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage)
     {
-        var subscription = new Subscription(this, tokens, onMessage);
+        var subscription = new Subscription(this, filter, name, onMessage);
         lock (this.gate)
         {
             this.subscriptions.Add(subscription);
         }
 
         return subscription;
+    }
+
+    // Callers hold the gate. Every private subscription that matches, and one member of each matching group, in turn.
+    private List<Subscription> Targets(string[] tokens)
+    {
+        List<Subscription> targets = [];
+        HashSet<(string, string)> groupsSeen = [];
+
+        foreach (var subscription in this.subscriptions)
+        {
+            if (!Matches(subscription.Tokens, tokens))
+            {
+                continue;
+            }
+
+            if (subscription.Group is not { } group)
+            {
+                targets.Add(subscription);
+                continue;
+            }
+
+            if (!groupsSeen.Add(group))
+            {
+                continue;
+            }
+
+            // Every member has the same filter, so every member matches.
+            var members = this.subscriptions.Where(s => s.Group == group).ToList();
+            var turn = this.turns.GetValueOrDefault(group) % members.Count;
+            this.turns[group] = (turn + 1) % members.Count;
+            targets.Add(members[turn]);
+        }
+
+        return targets;
     }
 
     private static bool Matches(string[] filter, string[] topic)
@@ -99,10 +138,13 @@ public sealed class InMemoryTransport : IEventTransport
         return filter.Length == topic.Length;
     }
 
-    private sealed class Subscription(InMemoryTransport owner, string[] filter, Func<TransportMessage, CancellationToken, Task> onMessage)
+    private sealed class Subscription(
+        InMemoryTransport owner, string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage)
         : IAsyncDisposable
     {
-        public string[] Filter => filter;
+        public string[] Tokens { get; } = filter.Split('.');
+
+        public (string Name, string Filter)? Group { get; } = name is null ? null : (name, filter);
 
         public Func<TransportMessage, CancellationToken, Task> OnMessage => onMessage;
 
@@ -110,7 +152,12 @@ public sealed class InMemoryTransport : IEventTransport
         {
             lock (owner.gate)
             {
-                owner.subscriptions.Remove(this);
+                if (owner.subscriptions.Remove(this)
+                    && this.Group is { } group
+                    && !owner.subscriptions.Exists(s => s.Group == group))
+                {
+                    owner.turns.Remove(group);
+                }
             }
 
             return ValueTask.CompletedTask;

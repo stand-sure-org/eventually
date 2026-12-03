@@ -62,12 +62,14 @@ public static class Topics
         Option<string> entityId = default, Option<Tenant> tenant = default);              // pure; filter.invalid
     public static string EncodeToken(string value);
     public static Result<string> DecodeToken(string token);                               // topic.token.malformed
+    public static Result<string> ValidateSubscriptionName(string name);                   // subscription_name.invalid
 }
 
 public interface IEventTransport
 {
     Task<Result<Unit>> SendAsync(TransportMessage message, CancellationToken ct);
-    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
+    // name null: private, every matching message. Otherwise the same name and filter share the messages (open question 8).
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, string? name, Func<TransportMessage, CancellationToken, Task> onMessage, CancellationToken ct);
 }
 
 public interface IChangePublisher
@@ -79,9 +81,11 @@ public interface IChangeSubscriber
 {
     // Parses each message; a malformed one is dropped and counted, a throwing handler is counted, neither is redelivered.
     Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct);
+    // Shared with every subscription of the same name and filter: each event reaches one of them.
+    Task<Result<IAsyncDisposable>> SubscribeAsync(string filter, string name, Func<ChangeEvent, CancellationToken, Task> handler, CancellationToken ct);
 }
 
-// For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message.
+// For tests: synchronous delivery, NATS-style filters (* one token, > the rest), Sent records every message; a named group takes turns.
 public sealed class InMemoryTransport : IEventTransport;
 ```
 
@@ -192,7 +196,7 @@ Options are validated at startup (ValidateOnStart, run by the host): Source is r
 - src/StandSure.Eventually: types, pure functions, ports, publisher, subscriber, DI.
 - InMemoryTransport lives in src/StandSure.Eventually; the abstract contract suite is shared test source in tests/Contract, compiled into each adapter's test project.
 - src/StandSure.Eventually.Nats: NATS core adapter (NatsTransport, UseNats), with tests/StandSure.Eventually.Nats.Tests.
-- src/StandSure.Eventually.RabbitMq: RabbitMQ adapter over AMQP 0-9-1 on RabbitMQ.Client (RabbitMqTransport, UseRabbitMq), with tests/StandSure.Eventually.RabbitMq.Tests. Named for RabbitMQ rather than AMQP because AMQP 0-9-1 topic exchanges are RabbitMQ's model; an AMQP 1.0 broker (Azure Service Bus, ActiveMQ) would need its own adapter. RabbitMQ 4.0 and later also speak AMQP 1.0 natively and recommend it for new apps, so 1.0 is the target for this adapter; it stays on 0-9-1 until a 1.0 client passes the license check (RabbitMQ.AMQP.Client 1.5.0 is listed as Apache-2.0 AND MPL-2.0). Azure Service Bus gets its own later adapter (decided Dec 3): it speaks AMQP 1.0 but has no wildcard routing, filtering instead with SQL or correlation rules on subscriptions created through its admin API, which open question 7 covers. One durable topic exchange, standsure.eventually, declared idempotently whenever the publisher or a subscriber opens a channel; no per-topic provisioning. An unnamed subscription gets a server-named exclusive auto-delete queue bound with the filter (`>` becomes `#`); a named one shares a non-exclusive auto-delete queue named standsure.eventually.{name}.{first 16 hex of SHA-256 of the validated filter} (open question 8). If the broker deletes a shared queue between declare and consume (its last consumer just left), the consume's NOT_FOUND returns Unavailable; nothing throws but OperationCanceledException. Publishes are transient, unmandatory and unconfirmed, matching at-most-once.
+- src/StandSure.Eventually.RabbitMq: RabbitMQ adapter over AMQP 0-9-1 on RabbitMQ.Client (RabbitMqTransport, UseRabbitMq), with tests/StandSure.Eventually.RabbitMq.Tests. Named for RabbitMQ rather than AMQP because AMQP 0-9-1 topic exchanges are RabbitMQ's model; an AMQP 1.0 broker (Azure Service Bus, ActiveMQ) would need its own adapter. RabbitMQ 4.0 and later also speak AMQP 1.0 natively and recommend it for new apps, so 1.0 is the target for this adapter; it stays on 0-9-1 until a 1.0 client passes the license check (RabbitMQ.AMQP.Client 1.5.0 is listed as Apache-2.0 AND MPL-2.0). Azure Service Bus gets its own later adapter (decided Dec 3): it speaks AMQP 1.0 but has no wildcard routing, filtering instead with SQL or correlation rules on subscriptions created through its admin API, which open question 7 covers. One durable topic exchange, standsure.eventually, declared idempotently whenever the publisher or a subscriber opens a channel; no per-topic provisioning. An unnamed subscription gets a server-named exclusive auto-delete queue bound with the filter (`>` becomes `#`); a named one shares a non-exclusive auto-delete queue named standsure.eventually.{name}.{first 16 hex of SHA-256 of the validated filter} (open question 8), declared with x-expires of one minute, because auto-delete only applies once a queue has had a consumer and a shared queue whose first subscribe failed after declaring it would otherwise collect messages indefinitely. If the broker deletes a shared queue between declare and consume (its last consumer just left), the consume's NOT_FOUND returns Unavailable; nothing throws but OperationCanceledException. Publishes are transient, unmandatory and unconfirmed, matching at-most-once.
 - benchmarks/StandSure.Eventually.Benchmarks: the SC-003 publish benchmark (BenchmarkDotNet, in-process), run locally against a NATS server; CI only compiles it.
 - tests/ per project, docs/llm-api-summary.md for agents, CLAUDE.md with the consumer block.
 
