@@ -21,6 +21,9 @@ public sealed class PublicApiTests
     [Fact]
     public void NatsPublicApi_HasNotChanged() => Verify(typeof(Nats.NatsTransport).Assembly, "PublicApi.Nats");
 
+    [Fact]
+    public void RabbitMqPublicApi_HasNotChanged() => Verify(typeof(RabbitMq.RabbitMqTransport).Assembly, "PublicApi.RabbitMq");
+
     private static void Verify(Assembly assembly, string name)
     {
         var actual = Normalize(assembly.GeneratePublicApi());

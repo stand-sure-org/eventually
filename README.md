@@ -10,7 +10,7 @@ subject  StandSure.Billing.Invoice:update:42
 topic    standsure.eventually.StandSure%2EBilling%2EInvoice.update.42.t1
 ```
 
-Status: 0.1, not yet released. The event model, publisher, subscriber, DI, in-memory and NATS transports, and telemetry are in; AMQP comes later. See `.specify/features/eventually-core/` for the spec, plan and tasks.
+Status: 0.1, not yet released. The event model, publisher, subscriber, DI, in-memory, NATS and RabbitMQ transports, and telemetry are in. See `.specify/features/eventually-core/` for the spec, plan and tasks.
 
 ## Use it
 

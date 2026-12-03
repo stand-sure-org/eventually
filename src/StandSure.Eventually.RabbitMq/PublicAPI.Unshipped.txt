@@ -1,0 +1,11 @@
+#nullable enable
+StandSure.Eventually.EventuallyBuilderRabbitMqExtensions
+StandSure.Eventually.RabbitMq.RabbitMqTransport
+StandSure.Eventually.RabbitMq.RabbitMqTransport.DisposeAsync() -> System.Threading.Tasks.ValueTask
+StandSure.Eventually.RabbitMq.RabbitMqTransport.RabbitMqTransport(RabbitMQ.Client.IConnection! connection) -> void
+StandSure.Eventually.RabbitMq.RabbitMqTransport.RabbitMqTransport(RabbitMQ.Client.IConnectionFactory! factory) -> void
+StandSure.Eventually.RabbitMq.RabbitMqTransport.SendAsync(StandSure.Eventually.TransportMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<StandSure.Functional.Unit>>!
+StandSure.Eventually.RabbitMq.RabbitMqTransport.SubscribeAsync(string! filter, System.Func<StandSure.Eventually.TransportMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! onMessage, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<StandSure.Functional.Result<System.IAsyncDisposable!>>!
+const StandSure.Eventually.RabbitMq.RabbitMqTransport.Exchange = "standsure.eventually" -> string!
+const StandSure.Eventually.RabbitMq.RabbitMqTransport.MaxKeyBytes = 255 -> int
+static StandSure.Eventually.EventuallyBuilderRabbitMqExtensions.UseRabbitMq(this StandSure.Eventually.EventuallyBuilder! builder, System.Action<RabbitMQ.Client.ConnectionFactory!>! configure) -> StandSure.Eventually.EventuallyBuilder!
