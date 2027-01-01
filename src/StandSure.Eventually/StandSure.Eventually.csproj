@@ -5,8 +5,10 @@
     <AssemblyName>$(EventuallyRootName)</AssemblyName>
     <PackageId>$(EventuallyRootName)</PackageId>
     <VersionPrefix>0.1.0</VersionPrefix>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>C. J. Anderson</Authors>
     <Company>Stand Sure, LLC</Company>
+    <Copyright>Copyright (c) 2026 C. J. Anderson, Stand Sure, LLC</Copyright>
     <Description>One uniform CloudEvents message per persisted mutation, over a backend chosen by dependency injection.</Description>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageOutputPath>$(EventuallyPackageOutputPath)</PackageOutputPath>
@@ -19,6 +21,7 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
     <!-- For agents: the API summary ships in the package, as StandSure.Functional's does. -->
     <None Include="$(MSBuildThisFileDirectory)../../docs/llm-api-summary.md" Pack="true" PackagePath="docs/" Visible="false" />
   </ItemGroup>
