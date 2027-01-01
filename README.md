@@ -77,3 +77,7 @@ Most topics have no subscribers, and that's fine.
 - [Spec, plan and tasks](https://github.com/stand-sure-org/eventually/tree/main/.specify/features/eventually-core).
 
 Built on [StandSure.Functional](https://github.com/stand-sure-org/stand-sure-functional).
+
+## License
+
+[MIT](https://github.com/stand-sure-org/eventually/blob/main/LICENSE)
