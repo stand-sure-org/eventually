@@ -11,7 +11,7 @@ The spec, plan and tasks live in `.specify/features/eventually-core/`. Read them
 - Expected failures are values. Use `Result<T>`, `Option<T>` and `Error` from StandSure.Functional; don't write your own result or option types, and don't throw for validation.
 - `Match` is failure-first, with named arguments: `result.Match(onFailure: ..., onSuccess: ...)`, `option.Match(onNone: ..., onSome: ...)`.
 - The StandSure.Functional API summary is in `docs/standsure-functional.md`.
-- Eventually's own API summary is in `docs/llm-api-summary.md`, and `samples/StandSure.Eventually.Samples` shows it end to end. When the public API changes, update both in the same PR.
+- Eventually's own API summary is in `docs/llm-api-summary.md`, and `samples/StandSure.Eventually.Samples` shows it end to end. Every span, counter and log is in `docs/observability.md`; update it with `EventuallyDiagnostics`. When the public API changes, update both in the same PR.
 - Every PR that isn't a draft gets a Claude code review (`.github/workflows/claude-code-review.yml`, skipped when the repo has no `ANTHROPIC_API_KEY` secret). Its findings are written for an agent to act on: fix the blocking and important ones in the same PR. Comment `@claude` on a PR or issue for an ad hoc run (`claude.yml`, needs `CLAUDE_CODE_OAUTH_TOKEN`).
 - Error codes are lowercase dotted, under `event.` (for example `event.entity_type.colon`). Validation failures come back as one `event.invalid` error with a child per problem.
 - Warnings are errors, nullable is on, and banned APIs are in `BannedSymbols.txt`.
